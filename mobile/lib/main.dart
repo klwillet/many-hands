@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'firebase_options.dart';
 import 'services/store.dart';
 import 'widgets/ui.dart';
@@ -28,7 +29,9 @@ ThemeData _theme(Brightness b) {
       filled: true,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12))),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+    ),
   );
 }
 
@@ -58,11 +61,7 @@ class Gate extends StatelessWidget {
     if (!auth.memberLoaded) return const _Loading();
     if (auth.member == null) return const FinishProfileScreen();
     // A fresh DataStore per signed-in user, so nothing leaks between accounts.
-    return ChangeNotifierProvider(
-      key: ValueKey(auth.user!.uid),
-      create: (_) => DataStore(),
-      child: const Shell(),
-    );
+    return ChangeNotifierProvider(key: ValueKey(auth.user!.uid), create: (_) => DataStore(), child: const Shell());
   }
 }
 
@@ -79,8 +78,25 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int tab = 0;
+  int get tab => Tabs.current.value;
+  set tab(int v) => Tabs.current.value = v;
   final _keys = List.generate(5, (_) => GlobalKey<NavigatorState>());
+
+  @override
+  void initState() {
+    super.initState();
+    Tabs.current.addListener(_onTab);
+  }
+
+  void _onTab() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    Tabs.current.removeListener(_onTab);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +110,7 @@ class _ShellState extends State<Shell> {
         if (nav != null && nav.canPop()) {
           nav.pop();
         } else if (tab != 0) {
-          setState(() => tab = 0);
+          tab = 0;
         }
       },
       child: Scaffold(
@@ -102,14 +118,17 @@ class _ShellState extends State<Shell> {
           index: tab,
           children: [
             for (var i = 0; i < pages.length; i++)
-              Navigator(key: _keys[i], onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => pages[i])),
+              Navigator(
+                key: _keys[i],
+                onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => pages[i]),
+              ),
           ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) {
             if (i == tab) _keys[i].currentState?.popUntil((r) => r.isFirst);
-            setState(() => tab = i);
+            tab = i;
           },
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../logic.dart';
 import '../models.dart';
 import '../services/store.dart';
@@ -13,14 +14,11 @@ class ChatScreen extends StatefulWidget {
   final ChatRoom? room;
 
   ChatScreen.direct({super.key, required String this.conversationId, required String otherId})
-      : path = 'conversations/$conversationId/messages',
-        title = otherId,
-        room = null;
+    : path = 'conversations/$conversationId/messages',
+      title = otherId,
+      room = null;
 
-  ChatScreen.room({super.key, required ChatRoom this.room})
-      : path = 'chatRooms/${room.id}/messages',
-        title = '# ${room.name}',
-        conversationId = null;
+  ChatScreen.room({super.key, required ChatRoom this.room}) : path = 'chatRooms/${room.id}/messages', title = '# ${room.name}', conversationId = null;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -66,66 +64,79 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
         ],
       ),
-      body: Column(children: [
-        Expanded(
-          child: StreamBuilder<List<Comment>>(
-            stream: stream,
-            builder: (context, snap) {
-              if (snap.hasError) return Empty(friendlyError(snap.error!));
-              final msgs = snap.data ?? const [];
-              if (snap.hasData && msgs.isEmpty) return const Empty('No messages yet. Say hello.');
-              return ListView.builder(
-                reverse: true,
-                padding: const EdgeInsets.all(12),
-                itemCount: msgs.length,
-                itemBuilder: (_, i) {
-                  final m = msgs[msgs.length - 1 - i];
-                  final me = m.authorId == uid;
-                  final bubble = Container(
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: me ? C.accent : Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (!me && room != null) Text(data.nameOf(m.authorId), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.ink2)),
-                      Text(m.text, style: TextStyle(color: me ? Colors.white : null, fontSize: 15)),
-                      Text(formatWhen(m.createdAt), style: TextStyle(fontSize: 10, color: me ? Colors.white70 : C.ink2)),
-                    ]),
-                  );
-                  final canDelete = room != null && (me || auth.isAdmin);
-                  return Align(
-                    alignment: me ? Alignment.centerRight : Alignment.centerLeft,
-                    child: GestureDetector(
-                      onLongPress: !canDelete
-                          ? null
-                          : () async {
-                              if (await confirm(context, 'Delete this message?') && context.mounted) {
-                                await runAction(context, () => Api.deleteRoomMessage(room.id, m.id));
-                              }
-                            },
-                      child: bubble,
-                    ),
-                  );
-                },
-              );
-            },
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder<List<Comment>>(
+              stream: stream,
+              builder: (context, snap) {
+                if (snap.hasError) return Empty(friendlyError(snap.error!));
+                final msgs = snap.data ?? const [];
+                if (snap.hasData && msgs.isEmpty) return const Empty('No messages yet. Say hello.');
+                return ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: msgs.length,
+                  itemBuilder: (_, i) {
+                    final m = msgs[msgs.length - 1 - i];
+                    final me = m.authorId == uid;
+                    final bubble = Container(
+                      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: me ? C.accent : Theme.of(context).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!me && room != null)
+                            Text(
+                              data.nameOf(m.authorId),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.ink2),
+                            ),
+                          Text(m.text, style: TextStyle(color: me ? Colors.white : null, fontSize: 15)),
+                          Text(formatWhen(m.createdAt), style: TextStyle(fontSize: 10, color: me ? Colors.white70 : C.ink2)),
+                        ],
+                      ),
+                    );
+                    final canDelete = room != null && (me || auth.isAdmin);
+                    return Align(
+                      alignment: me ? Alignment.centerRight : Alignment.centerLeft,
+                      child: GestureDetector(
+                        onLongPress: !canDelete
+                            ? null
+                            : () async {
+                                if (await confirm(context, 'Delete this message?') && context.mounted) {
+                                  await runAction(context, () => Api.deleteRoomMessage(room.id, m.id));
+                                }
+                              },
+                        child: bubble,
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: Row(children: [
-              Expanded(child: VoiceField(controller: draft, label: 'Message', maxLines: 4)),
-              const SizedBox(width: 8),
-              IconButton.filled(onPressed: sending ? null : () => _send(uid), icon: const Icon(Icons.send)),
-            ]),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: VoiceField(controller: draft, label: 'Message', maxLines: 4),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(onPressed: sending ? null : () => _send(uid), icon: const Icon(Icons.send)),
+                ],
+              ),
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }

@@ -36,7 +36,10 @@ class Voice {
       onResult: (r) {
         final spoken = r.recognizedWords;
         final text = before.isEmpty ? spoken : '$before $spoken';
-        controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+        controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
         if (r.finalResult) {
           listeningTo.value = null;
           onFinal?.call();

@@ -64,7 +64,17 @@ class Task {
   final String createdBy;
   final DateTime? createdAt;
 
-  Task({required this.id, required this.issueId, required this.title, required this.description, required this.status, this.assigneeId, this.dueDate, required this.createdBy, this.createdAt});
+  Task({
+    required this.id,
+    required this.issueId,
+    required this.title,
+    required this.description,
+    required this.status,
+    this.assigneeId,
+    this.dueDate,
+    required this.createdBy,
+    this.createdAt,
+  });
 
   factory Task.from(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data() ?? {};
@@ -92,12 +102,7 @@ class Comment {
 
   factory Comment.from(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data() ?? {};
-    return Comment(
-      id: d.id,
-      authorId: (m['authorId'] ?? m['senderId'] ?? '') as String,
-      text: (m['text'] ?? '') as String,
-      createdAt: _time(m['createdAt']),
-    );
+    return Comment(id: d.id, authorId: (m['authorId'] ?? m['senderId'] ?? '') as String, text: (m['text'] ?? '') as String, createdAt: _time(m['createdAt']));
   }
 }
 

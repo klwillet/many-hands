@@ -4,8 +4,7 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 
 class DefaultFirebaseOptions {
-  static FirebaseOptions get currentPlatform =>
-      defaultTargetPlatform == TargetPlatform.iOS ? ios : android;
+  static FirebaseOptions get currentPlatform => defaultTargetPlatform == TargetPlatform.iOS ? ios : android;
 
   static const android = FirebaseOptions(
     apiKey: 'AIzaSyCFel4sePVLhkb9qZhNVdy6UAXt2ODceqQ',

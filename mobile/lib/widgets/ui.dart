@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../logic.dart';
 import '../models.dart';
 import '../services/store.dart';
 import '../services/voice.dart';
 import '../screens/task_screen.dart';
 import '../screens/issue_screen.dart';
+
+/// Lets any screen switch bottom tabs (e.g. Home's "See all" opens the Issues tab).
+class Tabs {
+  static const home = 0, issues = 1, search = 2, people = 3, me = 4;
+  static final current = ValueNotifier<int>(home);
+  // Which view the Issues tab should show when opened from elsewhere ('issues' or 'open').
+  static final issuesView = ValueNotifier<String>('issues');
+  static void go(int tab) => current.value = tab;
+}
 
 // Colors from the website's theme.css.
 class C {
@@ -33,7 +43,13 @@ class Tone {
 
 const _healthTone = {'Covered': Tone.covered, 'Thin': Tone.thin, 'At risk': Tone.risk, 'Orphaned': Tone.orphan, 'Unclaimed': Tone.open};
 const _statusTone = {'todo': Tone.todo, 'doing': Tone.thin, 'done': Tone.covered, 'open': Tone.open, 'in_progress': Tone.thin, 'resolved': Tone.covered};
-const _healthIcon = {'Covered': Icons.check_circle_outline, 'Thin': Icons.remove_circle_outline, 'At risk': Icons.warning_amber_rounded, 'Orphaned': Icons.help_outline, 'Unclaimed': Icons.person_add_alt};
+const _healthIcon = {
+  'Covered': Icons.check_circle_outline,
+  'Thin': Icons.remove_circle_outline,
+  'At risk': Icons.warning_amber_rounded,
+  'Orphaned': Icons.help_outline,
+  'Unclaimed': Icons.person_add_alt,
+};
 
 class Badge2 extends StatelessWidget {
   final String text;
@@ -45,10 +61,16 @@ class Badge2 extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: tone.fg), const SizedBox(width: 4)],
-        Text(text, style: TextStyle(color: tone.fg, fontWeight: FontWeight.w600, fontSize: 12.5)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: tone.fg), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: TextStyle(color: tone.fg, fontWeight: FontWeight.w600, fontSize: 12.5),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -85,7 +107,10 @@ class Avatar extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: tone.bg,
-      child: Text(initials, style: TextStyle(color: tone.fg, fontWeight: FontWeight.w700, fontSize: size * 0.38)),
+      child: Text(
+        initials,
+        style: TextStyle(color: tone.fg, fontWeight: FontWeight.w700, fontSize: size * 0.38),
+      ),
     );
   }
 }
@@ -95,11 +120,11 @@ class Logo extends StatelessWidget {
   const Logo({super.key, this.size = 30});
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(size / 3.2)),
-        child: Icon(Icons.back_hand_outlined, color: C.logoMark, size: size * 0.6),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(size / 3.2)),
+    child: Icon(Icons.back_hand_outlined, color: C.logoMark, size: size * 0.6),
+  );
 }
 
 /// Big title block at the top of each screen, like the website's "hero".
@@ -114,12 +139,15 @@ class Hero2 extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (eyebrow != null) Text(eyebrow!, style: t.labelLarge?.copyWith(color: C.ink2)),
-        Text(title, style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1)),
-        if (lede != null) ...[const SizedBox(height: 6), Text(lede!, style: t.titleMedium?.copyWith(color: C.ink2))],
-        if (actions.isNotEmpty) ...[const SizedBox(height: 14), Wrap(spacing: 12, runSpacing: 8, children: actions)],
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (eyebrow != null) Text(eyebrow!, style: t.labelLarge?.copyWith(color: C.ink2)),
+          Text(title, style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1)),
+          if (lede != null) ...[const SizedBox(height: 6), Text(lede!, style: t.titleMedium?.copyWith(color: C.ink2))],
+          if (actions.isNotEmpty) ...[const SizedBox(height: 14), Wrap(spacing: 12, runSpacing: 8, children: actions)],
+        ],
+      ),
     );
   }
 }
@@ -134,11 +162,14 @@ class SectionHead extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (chip != null) ...[chip!, const SizedBox(height: 6)],
-        Text(title, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-        if (sub != null) Text(sub!, style: t.bodyMedium?.copyWith(color: C.ink2)),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (chip != null) ...[chip!, const SizedBox(height: 6)],
+          Text(title, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          if (sub != null) Text(sub!, style: t.bodyMedium?.copyWith(color: C.ink2)),
+        ],
+      ),
     );
   }
 }
@@ -148,25 +179,29 @@ class Empty extends StatelessWidget {
   const Empty(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
-          child: Text(text, style: const TextStyle(color: C.ink2)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
+      child: Text(text, style: const TextStyle(color: C.ink2)),
+    ),
+  );
 }
 
 class LockNote extends StatelessWidget {
   final String text;
   const LockNote(this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Row(children: [
-        const Icon(Icons.lock_outline, size: 14, color: C.ink2),
-        const SizedBox(width: 6),
-        Expanded(child: Text(text, style: const TextStyle(color: C.ink2, fontSize: 13))),
-      ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.lock_outline, size: 14, color: C.ink2),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(text, style: const TextStyle(color: C.ink2, fontSize: 13)),
+      ),
+    ],
+  );
 }
 
 class Card2 extends StatelessWidget {
@@ -185,7 +220,10 @@ class Card2 extends StatelessWidget {
           side: highlight ? const BorderSide(color: C.accent, width: 1.5) : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.all(16), child: child)),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
+        ),
       ),
     );
   }
@@ -211,7 +249,11 @@ Future<bool> confirm(BuildContext context, String question, {String yes = 'Delet
       content: Text(question),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: C.danger), onPressed: () => Navigator.pop(c, true), child: Text(yes)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: C.danger),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(yes),
+        ),
       ],
     ),
   );
@@ -230,30 +272,41 @@ class VoiceField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Widget? prefixIcon;
-  const VoiceField({super.key, required this.controller, required this.label, this.hint, this.maxLines = 1, this.maxLength, this.onChanged, this.onSubmitted, this.prefixIcon});
+  const VoiceField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.hint,
+    this.maxLines = 1,
+    this.maxLength,
+    this.onChanged,
+    this.onSubmitted,
+    this.prefixIcon,
+  });
   @override
   Widget build(BuildContext context) => TextField(
-        controller: controller,
-        maxLines: maxLines,
-        minLines: 1,
-        maxLength: maxLength,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        textInputAction: maxLines == 1 ? TextInputAction.search : TextInputAction.newline,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          prefixIcon: prefixIcon,
-          suffixIcon: MicButton(controller: controller, onFinal: () => onChanged?.call(controller.text)),
-        ),
-      );
+    controller: controller,
+    maxLines: maxLines,
+    minLines: 1,
+    maxLength: maxLength,
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+    textInputAction: maxLines == 1 ? TextInputAction.search : TextInputAction.newline,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: prefixIcon,
+      suffixIcon: MicButton(controller: controller, onFinal: () => onChanged?.call(controller.text)),
+    ),
+  );
 }
 
 // ---------------- Cards shared across screens ----------------
 
 class TakeButton extends StatefulWidget {
   final String taskId;
-  const TakeButton(this.taskId, {super.key});
+  final bool compact;
+  const TakeButton(this.taskId, {super.key, this.compact = false});
   @override
   State<TakeButton> createState() => _TakeButtonState();
 }
@@ -263,6 +316,19 @@ class _TakeButtonState extends State<TakeButton> {
   @override
   Widget build(BuildContext context) {
     final uid = context.read<AuthState>().user!.uid;
+    if (widget.compact) {
+      return FilledButton.tonal(
+        style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14), visualDensity: VisualDensity.compact),
+        onPressed: busy
+            ? null
+            : () async {
+                setState(() => busy = true);
+                await runAction(context, () => Api.takeTask(widget.taskId, uid));
+                if (mounted) setState(() => busy = false);
+              },
+        child: Text(busy ? '…' : 'Take'),
+      );
+    }
     return FilledButton(
       onPressed: busy
           ? null
@@ -285,20 +351,36 @@ class OpenTaskCard extends StatelessWidget {
     final due = dueBadge(task.dueDate, task.status);
     return Card2(
       onTap: () => push(context, TaskScreen(taskId: task.id)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (issueTitle != null) Text(issueTitle!, style: const TextStyle(color: C.ink2, fontSize: 13)),
-        Text(task.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-        if (task.description.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(task.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink2))),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          statusBadge(task.status),
-          ?due,
-          const Text('No one yet', style: TextStyle(color: C.ink2, fontSize: 13)),
-        ]),
-        const SizedBox(height: 10),
-        TakeButton(task.id),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (issueTitle != null) Text(issueTitle!, style: const TextStyle(color: C.ink2, fontSize: 13)),
+          Text(task.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          if (task.description.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                task.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: C.ink2),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              statusBadge(task.status),
+              ?due,
+              const Text('No one yet', style: TextStyle(color: C.ink2, fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TakeButton(task.id),
+        ],
+      ),
     );
   }
 }
@@ -315,20 +397,27 @@ class HeldTaskCard extends StatelessWidget {
     return Card2(
       highlight: mine,
       onTap: () => push(context, TaskScreen(taskId: task.id)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(task.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-          mine ? const Badge2('Yours', Tone.accent) : statusBadge(task.status),
-        ]),
-        if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
-        const SizedBox(height: 6),
-        if (mine)
-          Text('${taskStatus[task.status]} · Open, edit or comment ›', style: const TextStyle(color: C.accent))
-        else ...[
-          Text(data.nameOf(task.assigneeId), style: const TextStyle(color: C.ink2)),
-          LockNote('Only ${firstName(data.nameOf(task.assigneeId))} can edit this.'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(task.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+              mine ? const Badge2('Yours', Tone.accent) : statusBadge(task.status),
+            ],
+          ),
+          if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
+          const SizedBox(height: 6),
+          if (mine)
+            Text('${taskStatus[task.status]} · Open, edit or comment ›', style: const TextStyle(color: C.accent))
+          else ...[
+            Text(data.nameOf(task.assigneeId), style: const TextStyle(color: C.ink2)),
+            LockNote('Only ${firstName(data.nameOf(task.assigneeId))} can edit this.'),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -345,31 +434,42 @@ class IssueCard extends StatelessWidget {
     final due = dueBadge(issue.dueDate, issue.status);
     return Card2(
       onTap: () => push(context, IssueScreen(issueId: issue.id)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(issue.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-              Text('Owner: $owner · ${issueStatus[issue.status]}', style: const TextStyle(color: C.ink2, fontSize: 13)),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(issue.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    Text('Owner: $owner · ${issueStatus[issue.status]}', style: const TextStyle(color: C.ink2, fontSize: 13)),
+                  ],
+                ),
+              ),
+              healthBadge(h.label),
+            ],
           ),
-          healthBadge(h.label),
-        ]),
-        if (due != null) Padding(padding: const EdgeInsets.only(top: 8), child: due),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: h.total == 0 ? 0 : h.assigned / h.total,
-            minHeight: 6,
-            backgroundColor: Tone.todo.bg,
-            color: (_healthTone[h.label] ?? Tone.covered).fg,
+          if (due != null) Padding(padding: const EdgeInsets.only(top: 8), child: due),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: h.total == 0 ? 0 : h.assigned / h.total,
+              minHeight: 6,
+              backgroundColor: Tone.todo.bg,
+              color: (_healthTone[h.label] ?? Tone.covered).fg,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(h.total == 0 ? 'No tasks yet' : '${h.assigned} of ${h.total} ${h.total == 1 ? 'task has' : 'tasks have'} someone',
-            style: const TextStyle(color: C.ink2, fontSize: 13)),
-      ]),
+          const SizedBox(height: 6),
+          Text(
+            h.total == 0 ? 'No tasks yet' : '${h.assigned} of ${h.total} ${h.total == 1 ? 'task has' : 'tasks have'} someone',
+            style: const TextStyle(color: C.ink2, fontSize: 13),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -383,14 +483,168 @@ class MyTaskCard extends StatelessWidget {
     final due = dueBadge(task.dueDate, task.status);
     return Card2(
       onTap: () => push(context, TaskScreen(taskId: task.id)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(task.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-          statusBadge(task.status),
-        ]),
-        Text(data.issue(task.issueId)?.title ?? 'Issue removed', style: const TextStyle(color: C.ink2, fontSize: 13)),
-        if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(task.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
+              statusBadge(task.status),
+            ],
+          ),
+          Text(data.issue(task.issueId)?.title ?? 'Issue removed', style: const TextStyle(color: C.ink2, fontSize: 13)),
+          if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- Compact rows: one line per item, for dense lists ----------------
+
+Color _statusDot(String status, String? due) {
+  if (isOverdue(due, status)) return Tone.risk.fg;
+  return (_statusTone[status] ?? Tone.todo).fg == Tone.todo.fg ? Colors.grey : (_statusTone[status] ?? Tone.todo).fg;
+}
+
+class TaskRow extends StatelessWidget {
+  final Task task;
+  final bool showIssue;
+  final Widget? trailing;
+  final String? fromIssueId;
+  const TaskRow(this.task, {super.key, this.showIssue = true, this.trailing, this.fromIssueId});
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataStore>();
+    final overdue = isOverdue(task.dueDate, task.status);
+    final parts = [
+      if (showIssue) data.issue(task.issueId)?.title ?? 'Issue removed',
+      if (task.dueDate != null) '${overdue ? 'Overdue · ' : 'Due '}${formatDue(task.dueDate!)}',
+    ];
+    return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      leading: Icon(Icons.circle, size: 10, color: _statusDot(task.status, task.dueDate)),
+      minLeadingWidth: 10,
+      title: Text(
+        task.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+      subtitle: parts.isEmpty
+          ? null
+          : Text(
+              parts.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: overdue ? Tone.risk.fg : C.ink2),
+            ),
+      trailing: trailing ?? Text(taskStatus[task.status] ?? '', style: const TextStyle(color: C.ink2, fontSize: 12)),
+      onTap: () => push(context, TaskScreen(taskId: task.id, fromIssueId: fromIssueId)),
+    );
+  }
+}
+
+class IssueRow extends StatelessWidget {
+  final Issue issue;
+  const IssueRow(this.issue, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<DataStore>();
+    final h = issueHealth(data.tasksFor(issue.id));
+    return ListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      title: Text(
+        issue.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: h.total == 0 ? 0 : h.assigned / h.total,
+                  minHeight: 4,
+                  backgroundColor: Tone.todo.bg,
+                  color: (_healthTone[h.label] ?? Tone.covered).fg,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text('${h.assigned}/${h.total}', style: const TextStyle(color: C.ink2, fontSize: 12)),
+          ],
+        ),
+      ),
+      trailing: healthBadge(h.label),
+      onTap: () => push(context, IssueScreen(issueId: issue.id)),
+    );
+  }
+}
+
+/// A rounded section box with a header, a few rows, and a "See all" link.
+class Panel extends StatelessWidget {
+  final String title;
+  final Widget? headerExtra;
+  final List<Widget> children;
+  final String? empty;
+  final VoidCallback? onSeeAll;
+  final String? seeAllLabel;
+  const Panel({super.key, required this.title, this.headerExtra, required this.children, this.empty, this.onSeeAll, this.seeAllLabel});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                ),
+                if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
+              ],
+            ),
+          ),
+          if (headerExtra != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: headerExtra!),
+          if (children.isEmpty && empty != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Text(empty!, style: const TextStyle(color: C.ink2)),
+            ),
+          ...children,
+          if (children.isNotEmpty) const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain full-screen list, used by "See all" links.
+class ListScreen extends StatelessWidget {
+  final String title;
+  final List<Widget> Function(BuildContext) build_;
+  const ListScreen({super.key, required this.title, required this.build_});
+  @override
+  Widget build(BuildContext context) {
+    context.watch<DataStore>();
+    final items = build_(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: items.isEmpty ? const Empty('Nothing here.') : ListView(children: items),
     );
   }
 }
@@ -403,11 +657,11 @@ class MemberTile extends StatelessWidget {
   const MemberTile(this.member, {super.key, this.onTap, this.trailing, this.subtitle});
   @override
   Widget build(BuildContext context) => ListTile(
-        onTap: onTap,
-        leading: Avatar(id: member.id, name: member.name, size: 44),
-        title: Text(member.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle ?? '${member.email}\n${member.phone}'),
-        isThreeLine: subtitle == null,
-        trailing: trailing,
-      );
+    onTap: onTap,
+    leading: Avatar(id: member.id, name: member.name, size: 44),
+    title: Text(member.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: Text(subtitle ?? '${member.email}\n${member.phone}'),
+    isThreeLine: subtitle == null,
+    trailing: trailing,
+  );
 }

@@ -1,6 +1,7 @@
 // Pure helpers ported from the web app's src/lib folder (health, dates, filter, phone, errors).
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+
 import 'models.dart';
 
 const taskStatus = {'todo': 'To do', 'doing': 'Doing', 'done': 'Done'};
@@ -18,8 +19,7 @@ DateTime parseLocal(String iso) {
   return DateTime(p[0], p[1], p[2]);
 }
 
-bool isOverdue(String? dueDate, String status) =>
-    dueDate != null && dueDate.compareTo(todayISO()) < 0 && status != 'done' && status != 'resolved';
+bool isOverdue(String? dueDate, String status) => dueDate != null && dueDate.compareTo(todayISO()) < 0 && status != 'done' && status != 'resolved';
 
 String formatDue(String iso) {
   final date = parseLocal(iso);

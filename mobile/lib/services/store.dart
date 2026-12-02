@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+
 import '../models.dart';
 import '../logic.dart';
 
@@ -43,23 +45,39 @@ class AuthState extends ChangeNotifier {
     isAdmin = false;
     final u = user;
     if (u == null) return;
-    _subs.add(_db.doc('bans/${u.uid}').snapshots().listen((s) {
-      final wasBanned = banned;
-      banned = s.exists;
-      if (wasBanned != banned) _watchMember();
-      notifyListeners();
-    }, onError: (_) {
-      banned = false;
-      _watchMember();
-      notifyListeners();
-    }));
-    _subs.add(_db.doc('admins/${u.uid}').snapshots().listen((s) {
-      isAdmin = s.exists;
-      notifyListeners();
-    }, onError: (_) {
-      isAdmin = false;
-      notifyListeners();
-    }));
+    _subs.add(
+      _db
+          .doc('bans/${u.uid}')
+          .snapshots()
+          .listen(
+            (s) {
+              final wasBanned = banned;
+              banned = s.exists;
+              if (wasBanned != banned) _watchMember();
+              notifyListeners();
+            },
+            onError: (_) {
+              banned = false;
+              _watchMember();
+              notifyListeners();
+            },
+          ),
+    );
+    _subs.add(
+      _db
+          .doc('admins/${u.uid}')
+          .snapshots()
+          .listen(
+            (s) {
+              isAdmin = s.exists;
+              notifyListeners();
+            },
+            onError: (_) {
+              isAdmin = false;
+              notifyListeners();
+            },
+          ),
+    );
   }
 
   // Wait until we know the user isn't removed: a refused listener stops for good.
@@ -80,8 +98,7 @@ class AuthState extends ChangeNotifier {
     }, onError: (e) => debugPrint('member: $e'));
   }
 
-  Future<void> logIn(String email, String password) =>
-      _auth.signInWithEmailAndPassword(email: email, password: password);
+  Future<void> logIn(String email, String password) => _auth.signInWithEmailAndPassword(email: email, password: password);
 
   Future<void> signUp({required String name, required String phone, required String email, required String password}) async {
     _signingUp = true;
@@ -110,18 +127,24 @@ class DataStore extends ChangeNotifier {
 
   DataStore() {
     int byCreated(DateTime? a, DateTime? b) => (a ?? DateTime.now()).compareTo(b ?? DateTime.now());
-    _subs.add(_db.collection('members').snapshots().listen((s) {
-      _members = s.docs.map(Member.from).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      notifyListeners();
-    }, onError: (e) => debugPrint('members: $e')));
-    _subs.add(_db.collection('issues').snapshots().listen((s) {
-      _issues = s.docs.map(Issue.from).toList()..sort((a, b) => byCreated(b.createdAt, a.createdAt));
-      notifyListeners();
-    }, onError: (e) => debugPrint('issues: $e')));
-    _subs.add(_db.collection('tasks').snapshots().listen((s) {
-      _tasks = s.docs.map(Task.from).toList()..sort((a, b) => byCreated(a.createdAt, b.createdAt));
-      notifyListeners();
-    }, onError: (e) => debugPrint('tasks: $e')));
+    _subs.add(
+      _db.collection('members').snapshots().listen((s) {
+        _members = s.docs.map(Member.from).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        notifyListeners();
+      }, onError: (e) => debugPrint('members: $e')),
+    );
+    _subs.add(
+      _db.collection('issues').snapshots().listen((s) {
+        _issues = s.docs.map(Issue.from).toList()..sort((a, b) => byCreated(b.createdAt, a.createdAt));
+        notifyListeners();
+      }, onError: (e) => debugPrint('issues: $e')),
+    );
+    _subs.add(
+      _db.collection('tasks').snapshots().listen((s) {
+        _tasks = s.docs.map(Task.from).toList()..sort((a, b) => byCreated(a.createdAt, b.createdAt));
+        notifyListeners();
+      }, onError: (e) => debugPrint('tasks: $e')),
+    );
   }
 
   bool get loading => _members == null || _issues == null || _tasks == null;
@@ -174,18 +197,36 @@ class Api {
 
   static Future<String> createIssue(String uid, {required String title, required String description, required String status, String? dueDate}) async {
     final ref = await _db.collection('issues').add({
-      'title': title, 'description': description, 'status': status,
-      'dueDate': dueDate, 'ownerId': uid, 'createdAt': _now,
+      'title': title,
+      'description': description,
+      'status': status,
+      'dueDate': dueDate,
+      'ownerId': uid,
+      'createdAt': _now,
     });
     return ref.id;
   }
 
   static Future<void> updateIssue(String id, Map<String, dynamic> patch) => _db.doc('issues/$id').update(patch);
 
-  static Future<String> createTask(String uid, {required String issueId, required String title, required String description, required String status, String? assigneeId, String? dueDate}) async {
+  static Future<String> createTask(
+    String uid, {
+    required String issueId,
+    required String title,
+    required String description,
+    required String status,
+    String? assigneeId,
+    String? dueDate,
+  }) async {
     final ref = await _db.collection('tasks').add({
-      'issueId': issueId, 'title': title, 'description': description, 'status': status,
-      'assigneeId': assigneeId, 'dueDate': dueDate, 'createdBy': uid, 'createdAt': _now,
+      'issueId': issueId,
+      'title': title,
+      'description': description,
+      'status': status,
+      'assigneeId': assigneeId,
+      'dueDate': dueDate,
+      'createdBy': uid,
+      'createdAt': _now,
     });
     return ref.id;
   }
@@ -231,8 +272,12 @@ class Api {
   static Future<void> kickMember(String adminUid, Member m, List<String> heldTaskIds) {
     final b = _db.batch();
     b.set(_db.doc('bans/${m.id}'), {
-      'name': m.name, 'email': m.email, 'phone': m.phone,
-      'memberCreatedAt': m.rawCreatedAt, 'bannedBy': adminUid, 'createdAt': _now,
+      'name': m.name,
+      'email': m.email,
+      'phone': m.phone,
+      'memberCreatedAt': m.rawCreatedAt,
+      'bannedBy': adminUid,
+      'createdAt': _now,
     });
     for (final t in heldTaskIds) {
       b.update(_db.doc('tasks/$t'), {'assigneeId': null});
@@ -246,7 +291,10 @@ class Api {
     b.delete(_db.doc('bans/${ban.id}'));
     if ((ban.data['phone'] ?? '') != '') {
       b.set(_db.doc('members/${ban.id}'), {
-        'name': ban.data['name'], 'email': ban.data['email'], 'phone': ban.data['phone'], 'createdAt': ban.data['memberCreatedAt'],
+        'name': ban.data['name'],
+        'email': ban.data['email'],
+        'phone': ban.data['phone'],
+        'createdAt': ban.data['memberCreatedAt'],
       });
     }
     return b.commit();
@@ -257,8 +305,7 @@ class Api {
       .collection('conversations')
       .where('participantIds', arrayContains: uid)
       .snapshots()
-      .map((s) => s.docs.map(Conversation.from).toList()
-        ..sort((a, b) => (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0))));
+      .map((s) => s.docs.map(Conversation.from).toList()..sort((a, b) => (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0))));
 
   static Future<String> openConversation(String uid, String other) async {
     final id = conversationIdFor(uid, other);
@@ -267,16 +314,12 @@ class Api {
     await _db.runTransaction((tx) async {
       final snap = await tx.get(ref);
       if (snap.exists) return;
-      tx.set(ref, {
-        'participantIds': ids, 'createdAt': _now, 'updatedAt': _now,
-        'lastMessage': '', 'lastMessageId': null, 'lastSenderId': null,
-      });
+      tx.set(ref, {'participantIds': ids, 'createdAt': _now, 'updatedAt': _now, 'lastMessage': '', 'lastMessageId': null, 'lastSenderId': null});
     });
     return id;
   }
 
-  static Stream<List<Comment>> messages(String path) =>
-      _db.collection(path).orderBy('createdAt').snapshots().map((s) => s.docs.map(Comment.from).toList());
+  static Stream<List<Comment>> messages(String path) => _db.collection(path).orderBy('createdAt').snapshots().map((s) => s.docs.map(Comment.from).toList());
 
   static Future<void> sendDirectMessage(String conversationId, String uid, String text) async {
     final convo = _db.doc('conversations/$conversationId');
@@ -290,8 +333,10 @@ class Api {
   }
 
   // ---- Public chat rooms ----
-  static Stream<List<ChatRoom>> rooms() => _db.collection('chatRooms').snapshots().map((s) =>
-      s.docs.map(ChatRoom.from).toList()..sort((a, b) => (a.createdAt ?? DateTime.now()).compareTo(b.createdAt ?? DateTime.now())));
+  static Stream<List<ChatRoom>> rooms() => _db
+      .collection('chatRooms')
+      .snapshots()
+      .map((s) => s.docs.map(ChatRoom.from).toList()..sort((a, b) => (a.createdAt ?? DateTime.now()).compareTo(b.createdAt ?? DateTime.now())));
 
   static Future<String> createRoom(String uid, String name, String description) async {
     final ref = await _db.collection('chatRooms').add({'name': name, 'description': description, 'createdBy': uid, 'createdAt': _now});

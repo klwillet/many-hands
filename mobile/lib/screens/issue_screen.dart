@@ -1,7 +1,11 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../logic.dart';
+import '../models.dart';
 import '../services/store.dart';
 import '../widgets/ui.dart';
 import 'comments.dart';
@@ -9,6 +13,7 @@ import 'issue_form.dart';
 import 'member_screen.dart';
 import 'task_form.dart';
 
+/// An issue: a compact header, then Board · Discussion · Info tabs instead of one long page.
 class IssueScreen extends StatelessWidget {
   final String issueId;
   const IssueScreen({super.key, required this.issueId});
@@ -19,130 +24,250 @@ class IssueScreen extends StatelessWidget {
     final data = context.watch<DataStore>();
     final issue = data.issue(issueId);
     if (issue == null) {
-      return Scaffold(appBar: AppBar(), body: const Hero2(title: 'This issue is gone.', lede: 'It may have been deleted by its owner.'));
+      return Scaffold(appBar: AppBar(), body: const Empty('This issue is gone. It may have been deleted by its owner.'));
     }
     final uid = auth.user!.uid;
     final tasks = data.tasksFor(issue.id);
     final h = issueHealth(tasks);
-    final groups = groupTasks(tasks);
-    final isOwner = issue.ownerId == uid;
-    final canDelete = isOwner || auth.isAdmin;
+    final canDelete = issue.ownerId == uid || auth.isAdmin;
     final due = dueBadge(issue.dueDate, issue.status);
 
     Future<void> delete() async {
-      final q = tasks.isEmpty ? 'Delete this issue for everyone?' : 'Delete this issue and its ${tasks.length} ${tasks.length == 1 ? 'task' : 'tasks'} for everyone?';
+      final q = tasks.isEmpty
+          ? 'Delete this issue for everyone?'
+          : 'Delete this issue and its ${tasks.length} ${tasks.length == 1 ? 'task' : 'tasks'} for everyone?';
       if (!await confirm(context, q)) return;
       if (!context.mounted) return;
       final ok = await runAction(context, () => Api.deleteIssueWithTasks(issue.id, tasks.map((t) => t.id).toList()));
       if (ok && context.mounted) Navigator.pop(context);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(issue.title, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined), onPressed: () => push(context, IssueForm(issue: issue))),
-          if (canDelete) IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: delete),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => push(context, TaskForm(issueId: issue.id)),
-        icon: const Icon(Icons.add_task),
-        label: const Text('Add a task'),
-      ),
-      body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-        Hero2(title: '${issue.title.replaceAll(RegExp(r'[.!?]$'), '')}.', lede: issue.description.isEmpty ? null : issue.description),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            statusBadge(issue.status),
-            ?due,
-            ActionChip(
-              avatar: Avatar(id: issue.ownerId, name: data.nameOf(issue.ownerId), size: 24),
-              label: Text('Owner: ${isOwner ? 'you' : data.nameOf(issue.ownerId)}'),
-              onPressed: isOwner ? null : () => push(context, MemberScreen(memberId: issue.ownerId)),
+    return DefaultTabController(
+      length: 3,
+      child: Builder(
+        builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(issue.title, overflow: TextOverflow.ellipsis),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (v) => v == 'edit' ? push(context, IssueForm(issue: issue)) : delete(),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Edit issue')),
+                    ),
+                    if (canDelete)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(Icons.delete_outline, color: C.danger),
+                          title: Text('Delete issue'),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(128),
+                child: Column(
+                  children: [
+                    // Compact header: status, due date, and a small coverage ring.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: CustomPaint(
+                              painter: _Ring(h.total == 0 ? 0 : h.assigned / h.total),
+                              child: Center(
+                                child: Text('${h.assigned}/${h.total}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(spacing: 6, runSpacing: 4, children: [healthBadge(h.label), statusBadge(issue.status), ?due]),
+                                const SizedBox(height: 4),
+                                Text(
+                                  healthSentence(h),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: C.ink2, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TabBar(
+                      tabs: [
+                        const Tab(text: 'Board'),
+                        const Tab(text: 'Discussion'),
+                        const Tab(text: 'Info'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        _HealthBand(h: h, groups: groups),
-        const SectionHead("Who's on what.", sub: "Take a task and it's yours. After that, only you can change it."),
-        _group('Unclaimed', 'Unclaimed', groups['unclaimed']!, 'Nothing here. Every task has someone.', open: true),
-        _group('To do', 'Thin', groups['todo']!, 'Nobody is waiting to start.'),
-        _group('Doing', 'Covered', groups['doing']!, 'Nothing underway yet.'),
-        _group('Done', 'Covered', groups['done']!, 'Nothing finished yet.'),
-        const SectionHead('Discussion.', sub: 'Talk about the issue as a whole. Task comments stay on each task.'),
-        CommentsSection(collection: 'issueComments', key_: 'issueId', parentId: issue.id, adminCanDelete: true),
-      ]),
-    );
-  }
-
-  Widget _group(String title, String chip, List tasks, String empty, {bool open = false}) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-        child: Row(children: [
-          Text('$title ', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          Text('${tasks.length}', style: const TextStyle(color: C.ink2, fontSize: 16)),
-          const Spacer(),
-          healthBadge(chip),
-        ]),
+            floatingActionButton: AnimatedBuilder(
+              animation: tabs,
+              builder: (_, _) => tabs.index == 0
+                  ? FloatingActionButton.extended(
+                      onPressed: () => push(context, TaskForm(issueId: issue.id)),
+                      icon: const Icon(Icons.add_task),
+                      label: const Text('Add task'),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            body: TabBarView(
+              children: [
+                _Board(issue: issue, tasks: tasks),
+                ListView(
+                  padding: const EdgeInsets.only(top: 8, bottom: 40),
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                      child: Text('About the issue as a whole. Task comments stay on each task.', style: TextStyle(color: C.ink2, fontSize: 13)),
+                    ),
+                    CommentsSection(collection: 'issueComments', key_: 'issueId', parentId: issue.id, adminCanDelete: true),
+                  ],
+                ),
+                _Info(issue: issue, tasks: tasks),
+              ],
+            ),
+          );
+        },
       ),
-      if (tasks.isEmpty) Empty(empty),
-      for (final t in tasks) open ? OpenTaskCard(t) : HeldTaskCard(t),
-    ]);
+    );
   }
 }
 
-class _HealthBand extends StatelessWidget {
-  final Health h;
-  final Map<String, List> groups;
-  const _HealthBand({required this.h, required this.groups});
+/// Unclaimed / To do / Doing / Done as collapsible groups of one-line rows.
+class _Board extends StatelessWidget {
+  final Issue issue;
+  final List<Task> tasks;
+  const _Board({required this.issue, required this.tasks});
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(int n, String label) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(color: const Color(0xFF2C2C2E), borderRadius: BorderRadius.circular(14)),
-            child: Column(children: [
-              Text('$n', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
-              Text(label, style: const TextStyle(color: Color(0xFFA1A1A6), fontSize: 13)),
-            ]),
-          ),
-        );
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: C.bgDark, borderRadius: BorderRadius.circular(28)),
-      child: Column(children: [
-        SizedBox(
-          width: 170,
-          height: 170,
-          child: CustomPaint(
-            painter: _Ring(h.total == 0 ? 0 : h.assigned / h.total),
-            child: Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('${h.assigned}', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w700)),
-                Text('of ${h.total} ${h.total == 1 ? 'task has' : 'tasks have'}\nsomeone',
-                    textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFA1A1A6), fontSize: 13)),
-              ]),
-            ),
-          ),
+    final data = context.watch<DataStore>();
+    final g = groupTasks(tasks);
+    if (tasks.isEmpty) return const Empty('No tasks yet. Add the first one.');
+
+    Widget group(String title, String chip, List<Task> list, {required bool open, bool unclaimed = false}) {
+      return ExpansionTile(
+        key: PageStorageKey('${issue.id}-$title'),
+        initiallyExpanded: open && list.isNotEmpty,
+        shape: const Border(),
+        title: Row(
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(width: 8),
+            Text('${list.length}', style: const TextStyle(color: C.ink2)),
+            const Spacer(),
+            healthBadge(chip),
+          ],
         ),
-        const SizedBox(height: 14),
-        healthBadge(h.label),
-        const SizedBox(height: 8),
-        Text(healthSentence(h), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 14),
-        Row(children: [
-          tile(groups['doing']!.length + groups['done']!.length, 'Covered'),
-          const SizedBox(width: 8),
-          tile(groups['todo']!.length, 'Thin'),
-          const SizedBox(width: 8),
-          tile(groups['unclaimed']!.length, 'Unclaimed'),
-        ]),
-      ]),
+        children: [
+          if (list.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('Nothing here.', style: TextStyle(color: C.ink2)),
+            ),
+          for (final t in list)
+            TaskRow(
+              t,
+              showIssue: false,
+              fromIssueId: issue.id,
+              trailing: unclaimed ? TakeButton(t.id, compact: true) : Avatar(id: t.assigneeId!, name: data.nameOf(t.assigneeId), size: 28),
+            ),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 96),
+      children: [
+        group('Unclaimed', 'Unclaimed', g['unclaimed']!, open: true, unclaimed: true),
+        group('To do', 'Thin', g['todo']!, open: true),
+        group('Doing', 'Covered', g['doing']!, open: true),
+        group('Done', 'Covered', g['done']!, open: false),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: Text("Take a task and it's yours. After that, only you can change it.", style: TextStyle(color: C.ink2, fontSize: 12)),
+        ),
+      ],
+    );
+  }
+}
+
+class _Info extends StatelessWidget {
+  final Issue issue;
+  final List<Task> tasks;
+  const _Info({required this.issue, required this.tasks});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = context.read<AuthState>().user!.uid;
+    final data = context.watch<DataStore>();
+    final isOwner = issue.ownerId == uid;
+    final g = groupTasks(tasks);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 40),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Text(issue.description.isEmpty ? 'No description.' : issue.description, style: const TextStyle(fontSize: 16)),
+        ),
+        ListTile(
+          leading: Avatar(id: issue.ownerId, name: data.nameOf(issue.ownerId), size: 36),
+          title: Text(isOwner ? 'You' : data.nameOf(issue.ownerId)),
+          subtitle: const Text('Owner'),
+          trailing: isOwner ? null : const Icon(Icons.chevron_right),
+          onTap: isOwner ? null : () => push(context, MemberScreen(memberId: issue.ownerId)),
+        ),
+        ListTile(leading: const Icon(Icons.flag_outlined), title: Text(issueStatus[issue.status] ?? issue.status), subtitle: const Text('Status')),
+        ListTile(
+          leading: const Icon(Icons.event_outlined),
+          title: Text(issue.dueDate == null ? 'No due date' : formatDue(issue.dueDate!)),
+          subtitle: const Text('Due'),
+        ),
+        if (issue.createdAt != null)
+          ListTile(leading: const Icon(Icons.schedule), title: Text(DateFormat.yMMMd().format(issue.createdAt!)), subtitle: const Text('Created')),
+        ListTile(
+          leading: const Icon(Icons.checklist),
+          title: Text('${tasks.length} tasks'),
+          subtitle: Text('${g['unclaimed']!.length} unclaimed · ${g['todo']!.length} to do · ${g['doing']!.length} doing · ${g['done']!.length} done'),
+        ),
+        const Divider(),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Text('How the labels work', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        for (final (label, text) in const [
+          ('Covered', 'Every task has someone.'),
+          ('Thin', 'Some tasks still need someone.'),
+          ('At risk', 'Most tasks still need someone.'),
+          ('Orphaned', 'The issue has no tasks yet.'),
+        ])
+          ListTile(
+            dense: true,
+            leading: SizedBox(
+              width: 90,
+              child: Align(alignment: Alignment.centerLeft, child: healthBadge(label)),
+            ),
+            title: Text(text),
+          ),
+      ],
     );
   }
 }
@@ -152,13 +277,13 @@ class _Ring extends CustomPainter {
   _Ring(this.fraction);
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
+    final rect = (Offset.zero & size).deflate(4);
     final p = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect.deflate(6), 0, 2 * pi, false, p..color = const Color(0xFF3A3A3C));
-    if (fraction > 0) canvas.drawArc(rect.deflate(6), -pi / 2, 2 * pi * fraction, false, p..color = C.accentOnDark);
+    canvas.drawArc(rect, 0, 2 * pi, false, p..color = Tone.todo.bg);
+    if (fraction > 0) canvas.drawArc(rect, -pi / 2, 2 * pi * fraction, false, p..color = C.accent);
   }
 
   @override

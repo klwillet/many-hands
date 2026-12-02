@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../logic.dart';
 import '../models.dart';
 import '../services/store.dart';
@@ -57,51 +58,65 @@ class _CommentsSectionState extends State<CommentsSection> {
       stream: stream,
       builder: (context, snap) {
         final comments = snap.data ?? const [];
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text('${comments.length} ${comments.length == 1 ? 'comment' : 'comments'}', style: const TextStyle(color: C.ink2)),
-          ),
-          for (final c in comments)
-            ListTile(
-              leading: Avatar(id: c.authorId, name: data.nameOf(c.authorId), size: 36),
-              title: Text('${data.nameOf(c.authorId)}${c.authorId == uid ? ' (you)' : ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(formatWhen(c.createdAt), style: const TextStyle(fontSize: 12)),
-                const SizedBox(height: 2),
-                Text(c.text, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15)),
-              ]),
-              trailing: (c.authorId == uid || (widget.adminCanDelete && auth.isAdmin))
-                  ? PopupMenuButton<String>(
-                      onSelected: (v) async {
-                        if (v == 'edit') return _edit(c);
-                        if (await confirm(context, 'Delete this comment?') && context.mounted) {
-                          await runAction(context, () => Api.deleteComment(widget.collection, c.id));
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        if (c.authorId == uid) const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                      ],
-                    )
-                  : null,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text('${comments.length} ${comments.length == 1 ? 'comment' : 'comments'}', style: const TextStyle(color: C.ink2)),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: VoiceField(controller: draft, label: 'Add a comment', maxLines: 4, maxLength: 2000)),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: IconButton.filled(onPressed: busy ? null : () => _post(uid), icon: const Icon(Icons.send)),
+            for (final c in comments)
+              ListTile(
+                leading: Avatar(id: c.authorId, name: data.nameOf(c.authorId), size: 36),
+                title: Text(
+                  '${data.nameOf(c.authorId)}${c.authorId == uid ? ' (you)' : ''}',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(formatWhen(c.createdAt), style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 2),
+                    Text(c.text, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15)),
+                  ],
+                ),
+                trailing: (c.authorId == uid || (widget.adminCanDelete && auth.isAdmin))
+                    ? PopupMenuButton<String>(
+                        onSelected: (v) async {
+                          if (v == 'edit') return _edit(c);
+                          if (await confirm(context, 'Delete this comment?') && context.mounted) {
+                            await runAction(context, () => Api.deleteComment(widget.collection, c.id));
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          if (c.authorId == uid) const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                          const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
+                      )
+                    : null,
               ),
-            ]),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Text('Everyone can comment. Only the author can edit or delete their comment.', style: TextStyle(color: C.ink2, fontSize: 12)),
-          ),
-        ]);
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: VoiceField(controller: draft, label: 'Add a comment', maxLines: 4, maxLength: 2000),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: IconButton.filled(onPressed: busy ? null : () => _post(uid), icon: const Icon(Icons.send)),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Text('Everyone can comment. Only the author can edit or delete their comment.', style: TextStyle(color: C.ink2, fontSize: 12)),
+            ),
+          ],
+        );
       },
     );
   }

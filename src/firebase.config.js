@@ -6,13 +6,13 @@
 //  Never put a service-account key or any other secret in this repo.
 // ===========================================================================
 export const firebaseConfig = {
-  apiKey: 'AIzaSyARja5c57mFqr1piOVRLJ2A5CmvnMhtnY8',
-  authDomain: 'tasks-f16b8.firebaseapp.com',
-  projectId: 'tasks-f16b8',
-  storageBucket: 'tasks-f16b8.firebasestorage.app',
-  messagingSenderId: '1052926255830',
-  appId: '1:1052926255830:web:2b5fada8578cc5a2bf1f77',
+  apiKey: 'AIzaSyA87YZQs8mknhqR4CP3rwveSqwTz3rzRVY',
+  authDomain: 'many-hands-klwillet.firebaseapp.com',
+  projectId: 'many-hands-klwillet',
+  storageBucket: 'many-hands-klwillet.firebasestorage.app',
+  messagingSenderId: '1052005674085',
+  appId: '1:1052005674085:web:8abcae86d1157d04db6a8c',
 };
 
 // Shown as a small label at the top of screens in the design. Change it to your group's name.
-export const COMMUNITY_NAME = 'Eastside Community Food Bank';
+export const COMMUNITY_NAME = 'Riverside Neighbors Network';

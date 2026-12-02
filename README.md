@@ -1,5 +1,14 @@
 # Many Hands
 
+> **This fork** runs on its own Firebase project (`many-hands-klwillet`) and adds a **Flutter mobile app** in [`mobile/`](mobile/) for Android and iOS.
+>
+> - **Download:** [latest release](https://github.com/klwillet/many-hands/releases/latest) has the Android `.apk` and the iOS `.ipa`. The web version is at <https://klwillet.github.io/many-hands/>.
+> - **Voice-to-text:** every search box, title, description, comment and message field has a mic button.
+> - **AI search:** the AI Search tab answers plain-language questions ("food tasks nobody has taken yet", "what's overdue?") with Gemini through Firebase AI Logic, then links to the matching issues, tasks and members.
+> - **Stress test data:** [`scripts/seed/`](scripts/seed/) loads AI-generated data: 20 members, 61 issues, 244 tasks, and every member holds 10+ tasks across 5+ issues. Run `SEED_PASSWORD=... node scripts/seed/seed.js`.
+>
+> Build the mobile app: `cd mobile && flutter pub get && flutter run`.
+
 A volunteer coordination Progressive Web App. A community shares member profiles, issues, tasks, and comments, and can see at a glance which tasks still need someone.
 
 Built with Vite, React, React Router (HashRouter), Firebase Authentication, and Cloud Firestore. There is no custom server: `firestore.rules` is what enforces ownership. It is hosted on GitHub Pages.

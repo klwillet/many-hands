@@ -551,7 +551,8 @@ class TaskRow extends StatelessWidget {
                   ),
               ],
             ),
-      trailing: trailing ?? Text(taskStatus[task.status] ?? '', style: const TextStyle(color: C.ink2, fontSize: 12)),
+      // Status is shown by the colored dot, so the right side stays free for the title and due date.
+      trailing: trailing,
       onTap: () => push(context, TaskScreen(taskId: task.id, fromIssueId: fromIssueId)),
     );
   }

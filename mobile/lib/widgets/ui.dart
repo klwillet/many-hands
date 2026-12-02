@@ -36,32 +36,49 @@ class MeButton extends StatelessWidget {
   }
 }
 
-// Colors from the website's theme.css.
+// Colors from the website's theme.css. In dark mode (C.dark, set in main.dart from the
+// phone's setting) only the green, red and blue used as text, dots and fills get the
+// website's brighter dark-mode shades; everything else stays the same in both modes.
 class C {
-  static const accent = Color(0xFF1F5E4E);
+  static bool dark = false;
+
+  static Color get accent => dark ? const Color(0xFF7FD8B8) : const Color(0xFF1F5E4E);
+  static Color get onAccent => dark ? const Color(0xFF0B2A22) : Colors.white; // text on an accent fill
+  static Color get onAccent2 => dark ? const Color(0xB30B2A22) : Colors.white70;
+  static const brandGreen = Color(0xFF1F5E4E); // the logo tile, same in both modes
   static const accentOnDark = Color(0xFF7FD8B8);
   static const logoMark = Color(0xFFF2C46B);
   static const ink = Color(0xFF1D1D1F);
   static const ink2 = Color(0xFF6E6E73);
   static const bgAlt = Color(0xFFF5F5F7);
   static const bgDark = Color(0xFF1D1D1F);
-  static const danger = Color(0xFFB42318);
+  static Color get danger => dark ? const Color(0xFFFF8A80) : const Color(0xFFB42318);
 }
 
 class Tone {
-  final Color fg, bg;
-  const Tone(this.fg, this.bg);
-  static const covered = Tone(Color(0xFF1B6B43), Color(0xFFE3F3E8));
+  /// fg: the color for text and dots on the page (brighter in dark mode for green/red/blue).
+  /// badgeFg + bg: the pastel chip, identical in both modes.
+  final Color fg, bg, badgeFg;
+  const Tone(this.fg, this.bg, [Color? badgeFg]) : badgeFg = badgeFg ?? fg;
+
+  static Tone get covered => Tone(C.dark ? const Color(0xFF8BE0B0) : const Color(0xFF1B6B43), const Color(0xFFE3F3E8), const Color(0xFF1B6B43));
+  static Tone get risk => Tone(C.dark ? const Color(0xFFFFA07C) : const Color(0xFFA6370B), const Color(0xFFFCE5DA), const Color(0xFFA6370B));
+  static Tone get open => Tone(C.dark ? const Color(0xFFA5C4F7) : const Color(0xFF284D8C), const Color(0xFFE6EEFA), const Color(0xFF284D8C));
+  static Tone get accent => Tone(C.accent, const Color(0x1A1F5E4E), const Color(0xFF1F5E4E));
   static const thin = Tone(Color(0xFF8A5300), Color(0xFFFDF0D5));
-  static const risk = Tone(Color(0xFFA6370B), Color(0xFFFCE5DA));
   static const orphan = Tone(Color(0xFF5E2F80), Color(0xFFF0E7F7));
-  static const open = Tone(Color(0xFF284D8C), Color(0xFFE6EEFA));
   static const todo = Tone(Color(0xFF1D1D1F), Color(0xFFECECF0));
-  static const accent = Tone(C.accent, Color(0x1A1F5E4E));
 }
 
-const _healthTone = {'Covered': Tone.covered, 'Thin': Tone.thin, 'At risk': Tone.risk, 'Orphaned': Tone.orphan, 'Unclaimed': Tone.open};
-const _statusTone = {'todo': Tone.todo, 'doing': Tone.thin, 'done': Tone.covered, 'open': Tone.open, 'in_progress': Tone.thin, 'resolved': Tone.covered};
+Map<String, Tone> get _healthTone => {'Covered': Tone.covered, 'Thin': Tone.thin, 'At risk': Tone.risk, 'Orphaned': Tone.orphan, 'Unclaimed': Tone.open};
+Map<String, Tone> get _statusTone => {
+  'todo': Tone.todo,
+  'doing': Tone.thin,
+  'done': Tone.covered,
+  'open': Tone.open,
+  'in_progress': Tone.thin,
+  'resolved': Tone.covered,
+};
 const _healthIcon = {
   'Covered': Icons.check_circle_outline,
   'Thin': Icons.remove_circle_outline,
@@ -83,10 +100,10 @@ class Badge2 extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: tone.fg), const SizedBox(width: 4)],
+          if (icon != null) ...[Icon(icon, size: 14, color: tone.badgeFg), const SizedBox(width: 4)],
           Text(
             text,
-            style: TextStyle(color: tone.fg, fontWeight: FontWeight.w600, fontSize: 12.5),
+            style: TextStyle(color: tone.badgeFg, fontWeight: FontWeight.w600, fontSize: 12.5),
           ),
         ],
       ),
@@ -141,7 +158,7 @@ class Logo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(size / 3.2)),
+    decoration: BoxDecoration(color: C.brandGreen, borderRadius: BorderRadius.circular(size / 3.2)),
     child: Icon(Icons.back_hand_outlined, color: C.logoMark, size: size * 0.6),
   );
 }
@@ -210,7 +227,7 @@ class Empty extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text, style: const TextStyle(color: C.ink2)),
+          Text(text, style: TextStyle(color: C.ink2)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 10),
             FilledButton.tonalIcon(onPressed: onAction, icon: Icon(actionIcon ?? Icons.arrow_forward, size: 18), label: Text(actionLabel!)),
@@ -236,10 +253,10 @@ class LockNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Icon(Icons.lock_outline, size: 14, color: C.ink2),
+      Icon(Icons.lock_outline, size: 14, color: C.ink2),
       const SizedBox(width: 6),
       Expanded(
-        child: Text(text, style: const TextStyle(color: C.ink2, fontSize: 13)),
+        child: Text(text, style: TextStyle(color: C.ink2, fontSize: 13)),
       ),
     ],
   );
@@ -258,7 +275,7 @@ class Card2 extends StatelessWidget {
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: highlight ? const BorderSide(color: C.accent, width: 1.5) : BorderSide.none,
+          side: highlight ? BorderSide(color: C.accent, width: 1.5) : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -395,7 +412,7 @@ class OpenTaskCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (issueTitle != null) Text(issueTitle!, style: const TextStyle(color: C.ink2, fontSize: 13)),
+          if (issueTitle != null) Text(issueTitle!, style: TextStyle(color: C.ink2, fontSize: 13)),
           Text(task.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
           if (task.description.isNotEmpty)
             Padding(
@@ -404,7 +421,7 @@ class OpenTaskCard extends StatelessWidget {
                 task.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: C.ink2),
+                style: TextStyle(color: C.ink2),
               ),
             ),
           const SizedBox(height: 10),
@@ -415,7 +432,7 @@ class OpenTaskCard extends StatelessWidget {
             children: [
               statusBadge(task.status),
               ?due,
-              const Text('No one yet', style: TextStyle(color: C.ink2, fontSize: 13)),
+              Text('No one yet', style: TextStyle(color: C.ink2, fontSize: 13)),
             ],
           ),
           const SizedBox(height: 10),
@@ -446,15 +463,15 @@ class HeldTaskCard extends StatelessWidget {
               Expanded(
                 child: Text(task.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
-              mine ? const Badge2('Yours', Tone.accent) : statusBadge(task.status),
+              mine ? Badge2('Yours', Tone.accent) : statusBadge(task.status),
             ],
           ),
           if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
           const SizedBox(height: 6),
           if (mine)
-            Text('${taskStatus[task.status]} · Open, edit or comment ›', style: const TextStyle(color: C.accent))
+            Text('${taskStatus[task.status]} · Open, edit or comment ›', style: TextStyle(color: C.accent))
           else ...[
-            Text(data.nameOf(task.assigneeId), style: const TextStyle(color: C.ink2)),
+            Text(data.nameOf(task.assigneeId), style: TextStyle(color: C.ink2)),
             LockNote('Only ${firstName(data.nameOf(task.assigneeId))} can edit this.'),
           ],
         ],
@@ -486,7 +503,7 @@ class IssueCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(issue.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                    Text('Owner: $owner · ${issueStatus[issue.status]}', style: const TextStyle(color: C.ink2, fontSize: 13)),
+                    Text('Owner: $owner · ${issueStatus[issue.status]}', style: TextStyle(color: C.ink2, fontSize: 13)),
                   ],
                 ),
               ),
@@ -507,7 +524,7 @@ class IssueCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             h.total == 0 ? 'No tasks yet' : '${h.assigned} of ${h.total} ${h.total == 1 ? 'task has' : 'tasks have'} someone',
-            style: const TextStyle(color: C.ink2, fontSize: 13),
+            style: TextStyle(color: C.ink2, fontSize: 13),
           ),
         ],
       ),
@@ -535,7 +552,7 @@ class MyTaskCard extends StatelessWidget {
               statusBadge(task.status),
             ],
           ),
-          Text(data.issue(task.issueId)?.title ?? 'Issue removed', style: const TextStyle(color: C.ink2, fontSize: 13)),
+          Text(data.issue(task.issueId)?.title ?? 'Issue removed', style: TextStyle(color: C.ink2, fontSize: 13)),
           if (due != null) Padding(padding: const EdgeInsets.only(top: 6), child: due),
         ],
       ),
@@ -584,10 +601,10 @@ class TaskRow extends StatelessWidget {
                       issueTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: C.ink2),
+                      style: TextStyle(color: C.ink2),
                     ),
                   ),
-                if (issueTitle != null && due != null) const Text(' · ', style: TextStyle(color: C.ink2)),
+                if (issueTitle != null && due != null) Text(' · ', style: TextStyle(color: C.ink2)),
                 if (due != null)
                   Text(
                     due,
@@ -636,7 +653,7 @@ class IssueRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text('${h.assigned}/${h.total}', style: const TextStyle(color: C.ink2, fontSize: 12)),
+            Text('${h.assigned}/${h.total}', style: TextStyle(color: C.ink2, fontSize: 12)),
           ],
         ),
       ),
@@ -699,7 +716,7 @@ class Panel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(empty!, style: const TextStyle(color: C.ink2)),
+                    Text(empty!, style: TextStyle(color: C.ink2)),
                     if (emptyActionLabel != null && onEmptyAction != null) ...[
                       const SizedBox(height: 10),
                       FilledButton.tonalIcon(

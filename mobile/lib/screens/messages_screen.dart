@@ -232,7 +232,7 @@ class _TimeAndDot extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: const BoxDecoration(color: C.accent, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: C.accent, shape: BoxShape.circle),
         ),
       ],
     ],

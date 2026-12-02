@@ -90,7 +90,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const Text(
+                  Text(
                     communityName,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: C.ink2),
@@ -150,12 +150,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (error.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(error, style: const TextStyle(color: C.danger)),
+                      child: Text(error, style: TextStyle(color: C.danger)),
                     ),
                   if (notice.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(notice, style: const TextStyle(color: C.accent)),
+                      child: Text(notice, style: TextStyle(color: C.accent)),
                     ),
                   const SizedBox(height: 20),
                   FilledButton(
@@ -172,7 +172,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (login)
                     TextButton(onPressed: _forgot, child: const Text('Forgot your password?'))
                   else
-                    const Text(
+                    Text(
                       'Other members will see your name, email and phone. Only you can change them.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: C.ink2, fontSize: 13),

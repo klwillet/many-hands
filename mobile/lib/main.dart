@@ -45,6 +45,12 @@ class ManyHandsApp extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       home: const Gate(),
+      // Follow the phone's light/dark setting. The app's own colors (C, Tone) read C.dark,
+      // and the key rebuilds every screen if the setting changes while the app is open.
+      builder: (context, child) {
+        C.dark = Theme.of(context).brightness == Brightness.dark;
+        return KeyedSubtree(key: ValueKey(C.dark), child: child!);
+      },
     );
   }
 }

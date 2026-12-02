@@ -49,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Good $part, ${firstName(auth.member!.name)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            const Text(communityName, style: TextStyle(fontSize: 12, color: C.ink2)),
+            Text(communityName, style: TextStyle(fontSize: 12, color: C.ink2)),
           ],
         ),
         actions: [
@@ -199,7 +199,7 @@ class _Stat extends StatelessWidget {
                   '$n',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: fg),
                 ),
-                Text(label, style: const TextStyle(fontSize: 12, color: C.ink2)),
+                Text(label, style: TextStyle(fontSize: 12, color: C.ink2)),
               ],
             ),
           ),

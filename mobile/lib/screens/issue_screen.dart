@@ -58,7 +58,7 @@ class IssueScreen extends StatelessWidget {
                       child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Edit issue')),
                     ),
                     if (canDelete)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: ListTile(
                           leading: Icon(Icons.delete_outline, color: C.danger),
@@ -148,7 +148,7 @@ class IssueScreen extends StatelessWidget {
                 ListView(
                   padding: const EdgeInsets.only(top: 8, bottom: 40),
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                       child: Text('About the issue as a whole. Task comments stay on each task.', style: TextStyle(color: C.ink2, fontSize: 13)),
                     ),

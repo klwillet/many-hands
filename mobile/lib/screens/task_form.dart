@@ -82,7 +82,7 @@ class _TaskFormState extends State<TaskForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(editing ? 'Edit task.' : 'New task.', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                Text(editing ? "It's assigned to you, so it's yours to change." : 'Add something the group needs done.', style: const TextStyle(color: C.ink2)),
+                Text(editing ? "It's assigned to you, so it's yours to change." : 'Add something the group needs done.', style: TextStyle(color: C.ink2)),
                 const SizedBox(height: 20),
                 VoiceField(controller: title, label: 'Title', hint: 'e.g. Bring 2 folding tables', maxLength: 120),
                 const SizedBox(height: 8),
@@ -133,7 +133,7 @@ class _TaskFormState extends State<TaskForm> {
                   holder == null
                       ? 'You can create a task for anyone. Whoever takes this one can then edit it, change its status, or delete it.'
                       : "You can create a task for anyone. Once it's saved, only $holder can edit it, change its status, or delete it.",
-                  style: const TextStyle(color: C.ink2),
+                  style: TextStyle(color: C.ink2),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(

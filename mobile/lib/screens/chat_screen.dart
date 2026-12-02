@@ -109,10 +109,10 @@ class _ChatScreenState extends State<ChatScreen> {
                           if (!me && room != null)
                             Text(
                               data.nameOf(m.authorId),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.ink2),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: C.ink2),
                             ),
-                          Text(m.text, style: TextStyle(color: me ? Colors.white : null, fontSize: 15)),
-                          Text(formatWhen(m.createdAt), style: TextStyle(fontSize: 10, color: me ? Colors.white70 : C.ink2)),
+                          Text(m.text, style: TextStyle(color: me ? C.onAccent : null, fontSize: 15)),
+                          Text(formatWhen(m.createdAt), style: TextStyle(fontSize: 10, color: me ? C.onAccent2 : C.ink2)),
                         ],
                       ),
                     );

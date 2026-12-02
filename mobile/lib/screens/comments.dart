@@ -63,7 +63,7 @@ class _CommentsSectionState extends State<CommentsSection> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text('${comments.length} ${comments.length == 1 ? 'comment' : 'comments'}', style: const TextStyle(color: C.ink2)),
+              child: Text('${comments.length} ${comments.length == 1 ? 'comment' : 'comments'}', style: TextStyle(color: C.ink2)),
             ),
             for (final c in comments)
               ListTile(
@@ -111,7 +111,7 @@ class _CommentsSectionState extends State<CommentsSection> {
                 ],
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text('Everyone can comment. Only the author can edit or delete their comment.', style: TextStyle(color: C.ink2, fontSize: 12)),
             ),

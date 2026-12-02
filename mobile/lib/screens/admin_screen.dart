@@ -29,7 +29,7 @@ class _AdminScreenState extends State<AdminScreen> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 40),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: Text("Remove members who shouldn't be here. To edit or delete an issue, open it from the Issues tab.", style: TextStyle(color: C.ink2)),
               ),
@@ -39,9 +39,9 @@ class _AdminScreenState extends State<AdminScreen> {
                   m,
                   subtitle: m.email,
                   trailing: m.id == uid
-                      ? const Badge2('You', Tone.accent)
+                      ? Badge2('You', Tone.accent)
                       : adminIds.contains(m.id)
-                      ? const Badge2('Admin', Tone.orphan)
+                      ? Badge2('Admin', Tone.orphan)
                       : TextButton(
                           style: TextButton.styleFrom(foregroundColor: C.danger),
                           onPressed: () => _kick(uid, m, data),

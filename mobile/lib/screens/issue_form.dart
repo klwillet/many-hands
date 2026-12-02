@@ -89,7 +89,7 @@ class _IssueFormState extends State<IssueForm> {
           Text(editing ? 'Edit issue.' : 'New issue.', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
           Text(
             editing ? 'Anyone can edit an issue. Only its owner can delete it.' : 'Something the group needs to sort out. Add tasks to it next.',
-            style: const TextStyle(color: C.ink2),
+            style: TextStyle(color: C.ink2),
           ),
           const SizedBox(height: 20),
           VoiceField(controller: title, label: 'Title', hint: 'e.g. Saturday food drive', maxLength: 120),

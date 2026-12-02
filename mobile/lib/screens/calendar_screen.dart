@@ -121,10 +121,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ),
                               child: Column(
                                 children: [
-                                  Text(DateFormat.E().format(d).substring(0, 1), style: TextStyle(fontSize: 12, color: isSel ? Colors.white70 : C.ink2)),
+                                  Text(DateFormat.E().format(d).substring(0, 1), style: TextStyle(fontSize: 12, color: isSel ? C.onAccent2 : C.ink2)),
                                   Text(
                                     '${d.day}',
-                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: isSel ? Colors.white : null),
+                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: isSel ? C.onAccent : null),
                                   ),
                                   const SizedBox(height: 3),
                                   SizedBox(
@@ -137,7 +137,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             width: 5,
                                             height: 5,
                                             margin: const EdgeInsets.symmetric(horizontal: 1),
-                                            decoration: BoxDecoration(color: isSel ? Colors.white : _dot(e), shape: BoxShape.circle),
+                                            decoration: BoxDecoration(color: isSel ? C.onAccent : _dot(e), shape: BoxShape.circle),
                                           ),
                                       ],
                                     ),
@@ -201,7 +201,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(e.detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: isOverdue(e.due, e.status) ? const Badge2('Overdue', Tone.risk) : statusBadge(e.status),
+                        trailing: isOverdue(e.due, e.status) ? Badge2('Overdue', Tone.risk) : statusBadge(e.status),
                         onTap: () => push(context, e.isIssue ? IssueScreen(issueId: e.id) : TaskScreen(taskId: e.id)),
                       );
                     },
@@ -258,7 +258,7 @@ class _MonthSheetState extends State<_MonthSheet> {
                 for (final w in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
                   Expanded(
                     child: Center(
-                      child: Text(w, style: const TextStyle(color: C.ink2, fontSize: 12)),
+                      child: Text(w, style: TextStyle(color: C.ink2, fontSize: 12)),
                     ),
                   ),
               ],
@@ -296,7 +296,7 @@ class _MonthSheetState extends State<_MonthSheet> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   color: sel
-                                      ? Colors.white
+                                      ? C.onAccent
                                       : inMonth
                                       ? null
                                       : C.ink2.withValues(alpha: 0.4),

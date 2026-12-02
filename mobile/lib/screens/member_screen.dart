@@ -85,8 +85,8 @@ class _MemberScreenState extends State<MemberScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(m.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                              Text(m.email, style: const TextStyle(color: C.ink2)),
-                              Text(m.phone, style: const TextStyle(color: C.ink2)),
+                              Text(m.email, style: TextStyle(color: C.ink2)),
+                              Text(m.phone, style: TextStyle(color: C.ink2)),
                             ],
                           ),
                         ),

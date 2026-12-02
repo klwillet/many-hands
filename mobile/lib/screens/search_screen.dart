@@ -66,7 +66,7 @@ class _SearchScreenState extends State<SearchScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 40),
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 8, 20, 10),
             child: Text('Ask about issues, tasks and members in plain words, or tap the mic and say it.', style: TextStyle(color: C.ink2)),
           ),
@@ -116,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   children: [
                     Text(
                       '"$asked"',
-                      style: const TextStyle(color: C.ink2, fontStyle: FontStyle.italic),
+                      style: TextStyle(color: C.ink2, fontStyle: FontStyle.italic),
                     ),
                     const SizedBox(height: 6),
                     Text(answer!.summary, style: const TextStyle(fontSize: 16)),
@@ -126,7 +126,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              child: Text('${answer!.hits.length} results', style: const TextStyle(color: C.ink2, fontSize: 13)),
+              child: Text('${answer!.hits.length} results', style: TextStyle(color: C.ink2, fontSize: 13)),
             ),
             for (final h in answer!.hits) _hit(context, data, h),
           ],
@@ -174,15 +174,15 @@ class _SearchScreenState extends State<SearchScreen> {
               badge,
             ],
           ),
-          Text(sub, style: const TextStyle(color: C.ink2, fontSize: 13)),
+          Text(sub, style: TextStyle(color: C.ink2, fontSize: 13)),
           if (h.reason.isNotEmpty) ...[
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.auto_awesome, size: 13, color: C.accent),
+                Icon(Icons.auto_awesome, size: 13, color: C.accent),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Text(h.reason, style: const TextStyle(color: C.accent, fontSize: 13)),
+                  child: Text(h.reason, style: TextStyle(color: C.accent, fontSize: 13)),
                 ),
               ],
             ),

@@ -42,7 +42,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 query.isEmpty ? '${data.members.length} people pitching in' : 'Showing ${shown.length} of ${data.members.length}',
-                style: const TextStyle(color: C.ink2, fontSize: 13),
+                style: TextStyle(color: C.ink2, fontSize: 13),
               ),
             ),
             if (shown.isEmpty && query.isNotEmpty)
@@ -56,8 +56,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
               MemberTile(
                 m,
                 trailing: m.id == uid
-                    ? const Badge2('You', Tone.accent)
-                    : Text(workloadLabel(data.activeTaskCount(m.id)), style: const TextStyle(fontSize: 12, color: C.ink2)),
+                    ? Badge2('You', Tone.accent)
+                    : Text(workloadLabel(data.activeTaskCount(m.id)), style: TextStyle(fontSize: 12, color: C.ink2)),
                 onTap: () => push(context, m.id == uid ? const MeScreen() : MemberScreen(memberId: m.id)),
               ),
           ],

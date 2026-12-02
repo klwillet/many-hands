@@ -27,9 +27,9 @@ class MeScreen extends StatelessWidget {
         children: [
           Text(
             '$n',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.accent),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.accent),
           ),
-          Text(label, style: const TextStyle(fontSize: 12, color: C.ink2)),
+          Text(label, style: TextStyle(fontSize: 12, color: C.ink2)),
         ],
       ),
     );
@@ -55,8 +55,8 @@ class MeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(me.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                          Text(me.email, style: const TextStyle(color: C.ink2)),
-                          Text(me.phone, style: const TextStyle(color: C.ink2)),
+                          Text(me.email, style: TextStyle(color: C.ink2)),
+                          Text(me.phone, style: TextStyle(color: C.ink2)),
                         ],
                       ),
                     ),
@@ -97,8 +97,8 @@ class MeScreen extends StatelessWidget {
           ],
           const _Header('Account'),
           ListTile(
-            leading: const Icon(Icons.logout, color: C.danger),
-            title: const Text('Log out', style: TextStyle(color: C.danger)),
+            leading: Icon(Icons.logout, color: C.danger),
+            title: Text('Log out', style: TextStyle(color: C.danger)),
             onTap: () async {
               if (await confirm(context, 'Log out of Many Hands?', yes: 'Log out')) auth.logOut();
             },
@@ -117,7 +117,7 @@ class _Header extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
     child: Text(
       text.toUpperCase(),
-      style: const TextStyle(fontSize: 12, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: C.ink2),
+      style: TextStyle(fontSize: 12, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: C.ink2),
     ),
   );
 }
@@ -153,7 +153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             inputFormatters: [PhoneFormatter()],
           ),
           const SizedBox(height: 8),
-          Text('Email: ${auth.member!.email}', style: const TextStyle(color: C.ink2)),
+          Text('Email: ${auth.member!.email}', style: TextStyle(color: C.ink2)),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () async {

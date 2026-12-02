@@ -70,7 +70,7 @@ class TaskScreen extends StatelessWidget {
                   Card2(
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text("No one yet. Take it and it's yours.", style: TextStyle(color: C.ink2)),
                         ),
                         TakeButton(task.id),
@@ -85,7 +85,7 @@ class TaskScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Description',
                         style: TextStyle(fontWeight: FontWeight.w600, color: C.ink2, fontSize: 13),
                       ),
@@ -100,7 +100,7 @@ class TaskScreen extends StatelessWidget {
                             : () => push(context, IssueScreen(issueId: issue.id)),
                         child: Text(
                           'Part of ${issue?.title ?? 'this issue'} · created by ${data.nameOf(task.createdBy)}',
-                          style: const TextStyle(color: C.accent, fontSize: 13),
+                          style: TextStyle(color: C.accent, fontSize: 13),
                         ),
                       ),
                     ],

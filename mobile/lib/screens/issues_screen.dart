@@ -112,7 +112,7 @@ class _IssuesScreenState extends State<IssuesScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 2, 20, 2),
           child: Row(
-            children: [Text('${list.length} of ${data.issues.length} issues · ${_sortLabels[sort]}', style: const TextStyle(color: C.ink2, fontSize: 12))],
+            children: [Text('${list.length} of ${data.issues.length} issues · ${_sortLabels[sort]}', style: TextStyle(color: C.ink2, fontSize: 12))],
           ),
         ),
         Expanded(

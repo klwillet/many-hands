@@ -30,7 +30,6 @@ class IssueScreen extends StatelessWidget {
     final tasks = data.tasksFor(issue.id);
     final h = issueHealth(tasks);
     final canDelete = issue.ownerId == uid || auth.isAdmin;
-    final due = dueBadge(issue.dueDate, issue.status);
 
     Future<void> delete() async {
       final q = tasks.isEmpty
@@ -70,7 +69,7 @@ class IssueScreen extends StatelessWidget {
                 ),
               ],
               bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(128),
+                preferredSize: const Size.fromHeight(118),
                 child: Column(
                   children: [
                     // Compact header: status, due date, and a small coverage ring.
@@ -93,13 +92,28 @@ class IssueScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Wrap(spacing: 6, runSpacing: 4, children: [healthBadge(h.label), statusBadge(issue.status), ?due]),
-                                const SizedBox(height: 4),
+                                // One line of facts, plus a nudge only when tasks still need people.
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(text: issueStatus[issue.status] ?? issue.status),
+                                      if (issue.dueDate != null)
+                                        TextSpan(
+                                          text: ' · ${isOverdue(issue.dueDate, issue.status) ? 'Overdue, ' : 'Due '}${formatDue(issue.dueDate!)}',
+                                          style: TextStyle(color: isOverdue(issue.dueDate, issue.status) ? Tone.risk.fg : null),
+                                        ),
+                                    ],
+                                  ),
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 2),
                                 Text(
-                                  healthSentence(h),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: C.ink2, fontSize: 13),
+                                  h.total == 0
+                                      ? 'No tasks yet'
+                                      : h.unassigned == 0
+                                      ? 'Every task has someone'
+                                      : '${h.unassigned} ${h.unassigned == 1 ? 'task needs' : 'tasks need'} someone',
+                                  style: TextStyle(color: h.unassigned > 0 ? Tone.open.fg : C.ink2, fontSize: 13),
                                 ),
                               ],
                             ),
@@ -174,51 +188,55 @@ class _Board extends StatelessWidget {
       );
     }
 
-    Widget group(String title, String chip, List<Task> list, {required bool open, bool unclaimed = false}) {
-      return ExpansionTile(
-        key: PageStorageKey('${issue.id}-$title'),
-        initiallyExpanded: open && list.isNotEmpty,
-        shape: const Border(),
-        title: Row(
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            const SizedBox(width: 8),
-            Text('${list.length}', style: const TextStyle(color: C.ink2)),
-            const Spacer(),
-            healthBadge(chip),
-          ],
-        ),
-        children: [
-          if (list.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Text('Nothing here.', style: TextStyle(color: C.ink2)),
-            ),
-          for (final t in list)
-            TaskRow(
-              t,
-              showIssue: false,
-              fromIssueId: issue.id,
-              trailing: unclaimed ? TakeButton(t.id, compact: true) : Avatar(id: t.assigneeId!, name: data.nameOf(t.assigneeId), size: 28),
-            ),
-        ],
-      );
-    }
+    Widget row(Task t, {bool unclaimed = false}) => TaskRow(
+      t,
+      showIssue: false,
+      fromIssueId: issue.id,
+      trailing: unclaimed ? TakeButton(t.id, compact: true) : Avatar(id: t.assigneeId!, name: data.nameOf(t.assigneeId), size: 28),
+    );
+
+    // Only groups that have tasks get a heading; finished work folds into one line.
+    final sections = [('Needs someone', g['unclaimed']!, true), ('To do', g['todo']!, false), ('Doing', g['doing']!, false)];
+    final done = g['done']!;
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.only(top: 4, bottom: 96),
       children: [
-        group('Unclaimed', 'Unclaimed', g['unclaimed']!, open: true, unclaimed: true),
-        group('To do', 'Thin', g['todo']!, open: true),
-        group('Doing', 'Covered', g['doing']!, open: true),
-        group('Done', 'Covered', g['done']!, open: false),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Text("Take a task and it's yours. After that, only you can change it.", style: TextStyle(color: C.ink2, fontSize: 12)),
-        ),
+        for (final (title, list, unclaimed) in sections)
+          if (list.isNotEmpty) ...[
+            _SectionHeading(title, list.length, color: unclaimed ? Tone.open.fg : null),
+            for (final t in list) row(t, unclaimed: unclaimed),
+          ],
+        if (done.isNotEmpty)
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: PageStorageKey('${issue.id}-done'),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: const Border(),
+              title: _SectionHeading('Done', done.length, padding: EdgeInsets.zero),
+              children: [for (final t in done) row(t)],
+            ),
+          ),
       ],
     );
   }
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final int count;
+  final Color? color;
+  final EdgeInsets padding;
+  const _SectionHeading(this.title, this.count, {this.color, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 2)});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Text(
+      '${title.toUpperCase()} · $count',
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: color ?? C.ink2),
+    ),
+  );
 }
 
 class _Info extends StatelessWidget {

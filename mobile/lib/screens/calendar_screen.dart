@@ -65,6 +65,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useRootNavigator: true, // cover the bottom tab bar too
       builder: (_) => _MonthSheet(start: DateTime(_sel.year, _sel.month), selected: selected, hasItems: (d) => (byDay[d] ?? const []).isNotEmpty),
     );
     if (picked != null) setState(() => selected = picked);
@@ -227,10 +229,13 @@ class _MonthSheetState extends State<_MonthSheet> {
   Widget build(BuildContext context) {
     final first = DateTime(month.year, month.month, 1);
     final start = first.subtract(Duration(days: first.weekday % 7));
-    final days = List.generate(42, (i) => DateTime(start.year, start.month, start.day + i));
+    final last = DateTime(month.year, month.month + 1, 0);
+    // Only the weeks this month needs (4 to 6), so the sheet never grows taller than it must.
+    final weeks = ((first.weekday % 7) + last.day + 6) ~/ 7;
+    final days = List.generate(weeks * 7, (i) => DateTime(start.year, start.month, start.day + i));
     final today = todayISO();
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -248,51 +253,66 @@ class _MonthSheetState extends State<_MonthSheet> {
                 IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => month = DateTime(month.year, month.month + 1))),
               ],
             ),
+            Row(
+              children: [
+                for (final w in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+                  Expanded(
+                    child: Center(
+                      child: Text(w, style: const TextStyle(color: C.ink2, fontSize: 12)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
             GridView.count(
               crossAxisCount: 7,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 1.15,
               children: [
-                for (final w in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-                  Center(
-                    child: Text(w, style: const TextStyle(color: C.ink2, fontSize: 12)),
-                  ),
                 for (final d in days)
                   Builder(
                     builder: (_) {
                       final iso = toISODate(d);
                       final sel = iso == widget.selected;
+                      final inMonth = d.month == month.month;
                       return InkWell(
-                        customBorder: const CircleBorder(),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () => Navigator.pop(context, iso),
-                        child: Container(
-                          margin: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: sel ? C.accent : null,
-                            border: iso == today && !sel ? Border.all(color: C.accent) : null,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: sel ? C.accent : null,
+                                border: iso == today && !sel ? Border.all(color: C.accent) : null,
+                              ),
+                              child: Text(
                                 '${d.day}',
                                 style: TextStyle(
+                                  fontSize: 15,
                                   color: sel
                                       ? Colors.white
-                                      : d.month != month.month
-                                      ? C.ink2.withValues(alpha: 0.4)
-                                      : null,
+                                      : inMonth
+                                      ? null
+                                      : C.ink2.withValues(alpha: 0.4),
                                 ),
                               ),
-                              if (widget.hasItems(iso))
-                                Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(shape: BoxShape.circle, color: sel ? Colors.white : C.accent),
+                            ),
+                            if (widget.hasItems(iso))
+                              Positioned(
+                                bottom: 2,
+                                child: Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(shape: BoxShape.circle, color: inMonth ? C.accent : C.ink2.withValues(alpha: 0.4)),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
                       );
                     },

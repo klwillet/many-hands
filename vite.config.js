@@ -31,8 +31,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: 'index.html',
-        // The mobile download page is its own static page, not a route in the app.
-        navigateFallbackDenylist: [/\/download\//],
+        // The download page and the Flutter web app (/app/) are separate static sites, not routes in this app.
+        // Matches with or without a trailing slash.
+        navigateFallbackDenylist: [/\/download(\/|$)/, /\/app(\/|$)/],
+        // Don't precache the Flutter web build; it has its own service worker.
+        globIgnores: ['app/**'],
       },
     }),
   ],

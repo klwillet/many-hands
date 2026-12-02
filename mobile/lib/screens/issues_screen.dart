@@ -26,60 +26,29 @@ class _IssuesScreenState extends State<IssuesScreen> {
   _Sort sort = _Sort.due;
 
   @override
-  void initState() {
-    super.initState();
-    Tabs.issuesView.addListener(_refresh);
-  }
-
-  void _refresh() => setState(() {});
-
-  @override
-  void dispose() {
-    Tabs.issuesView.removeListener(_refresh);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final openView = Tabs.issuesView.value == 'open';
     return Scaffold(
       appBar: AppBar(
-        title: SegmentedButton<String>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: const [
-            ButtonSegment(value: 'issues', label: Text('Issues')),
-            ButtonSegment(value: 'open', label: Text('Open tasks')),
-          ],
-          selected: {Tabs.issuesView.value},
-          onSelectionChanged: (s) => Tabs.issuesView.value = s.first,
-        ),
+        title: const Text('Issues'),
         actions: [
-          if (!openView)
-            PopupMenuButton<_Sort>(
-              tooltip: 'Sort',
-              icon: const Icon(Icons.sort),
-              initialValue: sort,
-              onSelected: (s) => setState(() => sort = s),
-              itemBuilder: (_) => [for (final e in _sortLabels.entries) CheckedPopupMenuItem(value: e.key, checked: sort == e.key, child: Text(e.value))],
-            ),
+          PopupMenuButton<_Sort>(
+            tooltip: 'Sort',
+            icon: const Icon(Icons.sort),
+            initialValue: sort,
+            onSelected: (s) => setState(() => sort = s),
+            itemBuilder: (_) => [for (final e in _sortLabels.entries) CheckedPopupMenuItem(value: e.key, checked: sort == e.key, child: Text(e.value))],
+          ),
+          const MeButton(),
         ],
       ),
-      floatingActionButton: openView
-          ? null
-          : FloatingActionButton(tooltip: 'New issue', onPressed: () => push(context, const IssueForm()), child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(tooltip: 'New issue', onPressed: () => push(context, const IssueForm()), child: const Icon(Icons.add)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: VoiceField(
-              controller: search,
-              label: openView ? 'Search open tasks' : 'Search issues',
-              prefixIcon: const Icon(Icons.search),
-              onChanged: (_) => setState(() {}),
-            ),
+            child: VoiceField(controller: search, label: 'Search issues', prefixIcon: const Icon(Icons.search), onChanged: (_) => setState(() {})),
           ),
-          Expanded(child: openView ? _openTasks(context) : _issues(context)),
+          Expanded(child: _issues(context)),
         ],
       ),
     );
@@ -173,46 +142,6 @@ class _IssuesScreenState extends State<IssuesScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _openTasks(BuildContext context) {
-    final data = context.watch<DataStore>();
-    final words = search.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    final open = sortedByDue(
-      data.tasks.where((t) {
-        final issue = data.issue(t.issueId);
-        if (t.assigneeId != null || issue == null) return false;
-        final text = '${t.title} ${t.description} ${issue.title}'.toLowerCase();
-        return words.every(text.contains);
-      }),
-      (t) => t.dueDate,
-    );
-    if (open.isEmpty) {
-      return ListView(
-        children: [
-          Empty(
-            search.text.trim().isEmpty ? 'Every task has someone right now.' : 'No open tasks match "${search.text.trim()}".',
-            actionLabel: search.text.trim().isEmpty ? 'Browse issues' : 'Clear search',
-            actionIcon: search.text.trim().isEmpty ? Icons.list_alt : Icons.close,
-            onAction: () => search.text.trim().isEmpty ? Tabs.issuesView.value = 'issues' : setState(search.clear),
-          ),
-        ],
-      );
-    }
-    return Refreshable(
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        itemCount: open.length + 1,
-        separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(height: 1, indent: 16, endIndent: 16),
-        itemBuilder: (_, i) => i == 0
-            ? Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                child: Text('${open.length} tasks need someone · soonest due first', style: const TextStyle(color: C.ink2, fontSize: 12)),
-              )
-            : TaskRow(open[i - 1], trailing: TakeButton(open[i - 1].id, compact: true)),
-      ),
     );
   }
 }

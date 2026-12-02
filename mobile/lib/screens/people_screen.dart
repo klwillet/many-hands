@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../logic.dart';
 import '../services/store.dart';
 import '../widgets/ui.dart';
+import 'me_screen.dart';
 import 'member_screen.dart';
 
 /// People: every member, searchable by name, email or phone (typed or spoken).
@@ -23,7 +24,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     final shown = filterMembers(data.members, search.text);
     final query = search.text.trim();
     return Scaffold(
-      appBar: AppBar(title: const Text('People')),
+      appBar: AppBar(title: const Text('People'), actions: const [MeButton()]),
       body: Refreshable(
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -57,7 +58,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 trailing: m.id == uid
                     ? const Badge2('You', Tone.accent)
                     : Text(workloadLabel(data.activeTaskCount(m.id)), style: const TextStyle(fontSize: 12, color: C.ink2)),
-                onTap: () => m.id == uid ? Tabs.go(Tabs.me) : push(context, MemberScreen(memberId: m.id)),
+                onTap: () => push(context, m.id == uid ? const MeScreen() : MemberScreen(memberId: m.id)),
               ),
           ],
         ),

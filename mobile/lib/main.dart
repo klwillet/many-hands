@@ -11,7 +11,6 @@ import 'screens/issues_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/people_screen.dart';
 import 'screens/messages_screen.dart';
-import 'screens/me_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -89,7 +88,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int get tab => Tabs.current.value;
   set tab(int v) => Tabs.current.value = v;
-  final _keys = List.generate(6, (_) => GlobalKey<NavigatorState>());
+  final _keys = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
   @override
   void initState() {
@@ -111,7 +110,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final data = context.watch<DataStore>();
     if (data.loading) return const _Loading();
-    const pages = [HomeScreen(), IssuesScreen(), SearchScreen(), MessagesScreen(), PeopleScreen(), MeScreen()];
+    const pages = [HomeScreen(), IssuesScreen(), SearchScreen(), MessagesScreen(), PeopleScreen()];
     final unread = context.watch<UnreadStore>().total;
     return PopScope(
       canPop: false,
@@ -150,7 +149,6 @@ class _ShellState extends State<Shell> {
               label: 'Messages',
             ),
             const NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'People'),
-            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Me'),
           ],
         ),
       ),

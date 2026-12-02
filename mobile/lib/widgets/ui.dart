@@ -7,14 +7,33 @@ import '../services/store.dart';
 import '../services/voice.dart';
 import '../screens/task_screen.dart';
 import '../screens/issue_screen.dart';
+import '../screens/me_screen.dart';
 
-/// Lets any screen switch bottom tabs (e.g. Home's "See all" opens the Issues tab).
+/// Lets any screen switch bottom tabs.
 class Tabs {
-  static const home = 0, issues = 1, search = 2, messages = 3, people = 4, me = 5;
+  static const home = 0, issues = 1, search = 2, messages = 3, people = 4;
   static final current = ValueNotifier<int>(home);
-  // Which view the Issues tab should show when opened from elsewhere ('issues' or 'open').
-  static final issuesView = ValueNotifier<String>('issues');
   static void go(int tab) => current.value = tab;
+}
+
+/// Your avatar in the top-right of every main tab. Opens Me (profile and settings).
+class MeButton extends StatelessWidget {
+  const MeButton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthState>();
+    return Padding(
+      padding: const EdgeInsets.only(right: 12, left: 4),
+      child: InkResponse(
+        radius: 22,
+        onTap: () => push(context, const MeScreen()),
+        child: Tooltip(
+          message: 'Me',
+          child: Avatar(id: auth.user!.uid, name: auth.member?.name ?? '', size: 32),
+        ),
+      ),
+    );
+  }
 }
 
 // Colors from the website's theme.css.

@@ -3,12 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../logic.dart';
-import '../models.dart';
 import '../services/store.dart';
 import '../widgets/ui.dart';
 import 'calendar_screen.dart';
+import 'open_tasks_screen.dart';
 import 'issue_form.dart';
-import 'task_screen.dart';
 
 /// Home: a one-line greeting, then *your* work first, in short panels with "See all" links
 /// instead of one long scroll.
@@ -53,7 +52,10 @@ class _HomeScreenState extends State<HomeScreen> {
             const Text(communityName, style: TextStyle(fontSize: 12, color: C.ink2)),
           ],
         ),
-        actions: [IconButton(tooltip: 'Calendar', icon: const Icon(Icons.calendar_month_outlined), onPressed: () => push(context, const CalendarScreen()))],
+        actions: [
+          IconButton(tooltip: 'Calendar', icon: const Icon(Icons.calendar_month_outlined), onPressed: () => push(context, const CalendarScreen())),
+          const MeButton(),
+        ],
       ),
       body: Refreshable(
         child: ListView(
@@ -86,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     }),
                   ),
                   const SizedBox(width: 8),
-                  _Stat(n: open.length, label: 'Need someone', tone: Tone.open, onTap: () => _seeAllOpen(context, open, data)),
+                  _Stat(n: open.length, label: 'Need someone', tone: Tone.open, onTap: () => _seeAllOpen(context)),
                 ],
               ),
             ),
@@ -130,8 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 } else if (overdueOnly) {
                   setState(() => overdueOnly = false);
                 } else {
-                  Tabs.issuesView.value = 'open';
-                  Tabs.go(Tabs.issues);
+                  _seeAllOpen(context);
                 }
               },
               onSeeAll: (showIssues ? myIssues.length : myTasksShown.length) > 5
@@ -152,40 +153,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             // 2. Tasks that need someone: a sideways carousel so it doesn't stretch the page.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 8, 4),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text('Needs someone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  ),
-                  if (open.isNotEmpty) TextButton(onPressed: () => _seeAllOpen(context, open, data), child: Text('See all ${open.length}')),
-                ],
-              ),
+            // 2. The most urgent tasks nobody has taken: same one-line rows as My work.
+            Panel(
+              title: 'Needs someone',
+              empty: 'Every task has someone right now.',
+              onSeeAll: open.length > 3 ? () => _seeAllOpen(context) : null,
+              seeAllLabel: 'See all ${open.length}',
+              children: [for (final t in open.take(3)) TaskRow(t, trailing: TakeButton(t.id, compact: true))],
             ),
-            if (open.isEmpty)
-              const Empty('Every task has someone right now.')
-            else
-              SizedBox(
-                height: 178,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: open.length.clamp(0, 12),
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (_, i) => _OpenCard(open[i], data.issue(open[i].issueId)?.title ?? ''),
-                ),
-              ),
           ],
         ),
       ),
     );
   }
 
-  void _seeAllOpen(BuildContext context, List<Task> open, DataStore data) {
-    Tabs.issuesView.value = 'open';
-    Tabs.go(Tabs.issues);
-  }
+  void _seeAllOpen(BuildContext context) => push(context, const OpenTasksScreen());
 }
 
 class _Stat extends StatelessWidget {
@@ -218,64 +200,6 @@ class _Stat extends StatelessWidget {
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: fg),
                 ),
                 Text(label, style: const TextStyle(fontSize: 12, color: C.ink2)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OpenCard extends StatelessWidget {
-  final Task task;
-  final String issueTitle;
-  const _OpenCard(this.task, this.issueTitle);
-  @override
-  Widget build(BuildContext context) {
-    final due = dueBadge(task.dueDate, task.status);
-    return SizedBox(
-      width: 250,
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => push(context, TaskScreen(taskId: task.id)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  issueTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: C.ink2, fontSize: 12),
-                ),
-                const SizedBox(height: 2),
-                Flexible(
-                  child: Text(
-                    task.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                const Spacer(),
-                // Due date and Take on one line, so a two-line title never pushes the button off the card.
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(fit: BoxFit.scaleDown, child: due ?? const SizedBox()),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    TakeButton(task.id, compact: true),
-                  ],
-                ),
               ],
             ),
           ),

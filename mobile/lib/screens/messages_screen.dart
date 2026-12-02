@@ -26,7 +26,10 @@ class MessagesScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Messages'),
-          actions: [IconButton(tooltip: 'New message', icon: const Icon(Icons.edit_square), onPressed: () => startConversation(context))],
+          actions: [
+            IconButton(tooltip: 'New message', icon: const Icon(Icons.edit_square), onPressed: () => startConversation(context)),
+            const MeButton(),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(child: tabLabel('Direct', unread.unreadDirect)),

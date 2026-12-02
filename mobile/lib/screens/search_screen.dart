@@ -62,7 +62,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final data = context.watch<DataStore>();
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Search')),
+      appBar: AppBar(title: const Text('AI Search'), actions: const [MeButton()]),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 40),
         children: [

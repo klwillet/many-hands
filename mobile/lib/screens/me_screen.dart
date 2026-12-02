@@ -67,7 +67,11 @@ class MeScreen extends StatelessWidget {
                 // Tapping the numbers goes to My work on Home rather than repeating the lists here.
                 InkWell(
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => Tabs.go(Tabs.home),
+                  onTap: () {
+                    // Me sits on top of whichever tab opened it: close it and show My work on Home.
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    Tabs.go(Tabs.home);
+                  },
                   child: Row(children: [stat(active, 'Active tasks'), stat(issues, 'My issues'), stat(done, 'Tasks done')]),
                 ),
               ],

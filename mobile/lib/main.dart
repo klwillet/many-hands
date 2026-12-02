@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'screens/issues_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/people_screen.dart';
+import 'screens/messages_screen.dart';
 import 'screens/me_screen.dart';
 
 Future<void> main() async {
@@ -61,7 +62,15 @@ class Gate extends StatelessWidget {
     if (!auth.memberLoaded) return const _Loading();
     if (auth.member == null) return const FinishProfileScreen();
     // A fresh DataStore per signed-in user, so nothing leaks between accounts.
-    return ChangeNotifierProvider(key: ValueKey(auth.user!.uid), create: (_) => DataStore(), child: const Shell());
+    final uid = auth.user!.uid;
+    return MultiProvider(
+      key: ValueKey(uid),
+      providers: [
+        ChangeNotifierProvider(create: (_) => DataStore()),
+        ChangeNotifierProvider(create: (_) => UnreadStore(uid)),
+      ],
+      child: const Shell(),
+    );
   }
 }
 
@@ -80,7 +89,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int get tab => Tabs.current.value;
   set tab(int v) => Tabs.current.value = v;
-  final _keys = List.generate(5, (_) => GlobalKey<NavigatorState>());
+  final _keys = List.generate(6, (_) => GlobalKey<NavigatorState>());
 
   @override
   void initState() {
@@ -102,7 +111,8 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final data = context.watch<DataStore>();
     if (data.loading) return const _Loading();
-    const pages = [HomeScreen(), IssuesScreen(), SearchScreen(), PeopleScreen(), MeScreen()];
+    const pages = [HomeScreen(), IssuesScreen(), SearchScreen(), MessagesScreen(), PeopleScreen(), MeScreen()];
+    final unread = context.watch<UnreadStore>().total;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -130,12 +140,17 @@ class _ShellState extends State<Shell> {
             if (i == tab) _keys[i].currentState?.popUntil((r) => r.isFirst);
             tab = i;
           },
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: 'Issues'),
-            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'AI Search'),
-            NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'People'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Me'),
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+            const NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: 'Issues'),
+            const NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Search'),
+            NavigationDestination(
+              icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.chat_bubble_outline)),
+              selectedIcon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.chat_bubble)),
+              label: 'Messages',
+            ),
+            const NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'People'),
+            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Me'),
           ],
         ),
       ),

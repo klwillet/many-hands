@@ -10,7 +10,7 @@ import '../screens/issue_screen.dart';
 
 /// Lets any screen switch bottom tabs (e.g. Home's "See all" opens the Issues tab).
 class Tabs {
-  static const home = 0, issues = 1, search = 2, people = 3, me = 4;
+  static const home = 0, issues = 1, search = 2, messages = 3, people = 4, me = 5;
   static final current = ValueNotifier<int>(home);
   // Which view the Issues tab should show when opened from elsewhere ('issues' or 'open').
   static final issuesView = ValueNotifier<String>('issues');
@@ -174,9 +174,13 @@ class SectionHead extends StatelessWidget {
   }
 }
 
+/// An empty state, optionally with a button that gets you to the next step.
 class Empty extends StatelessWidget {
   final String text;
-  const Empty(this.text, {super.key});
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final IconData? actionIcon;
+  const Empty(this.text, {super.key, this.actionLabel, this.onAction, this.actionIcon});
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -184,9 +188,27 @@ class Empty extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
-      child: Text(text, style: const TextStyle(color: C.ink2)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: const TextStyle(color: C.ink2)),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(onPressed: onAction, icon: Icon(actionIcon ?? Icons.arrow_forward, size: 18), label: Text(actionLabel!)),
+          ],
+        ],
+      ),
     ),
   );
+}
+
+/// Pull-to-refresh that re-syncs from the server. Works on short or empty lists too.
+class Refreshable extends StatelessWidget {
+  final Widget child;
+  final Future<void> Function()? onRefresh;
+  const Refreshable({super.key, required this.child, this.onRefresh});
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(onRefresh: onRefresh ?? () => context.read<DataStore>().refresh(), child: child);
 }
 
 class LockNote extends StatelessWidget {
@@ -539,7 +561,12 @@ class TaskRow extends StatelessWidget {
               children: [
                 if (issueTitle != null)
                   Flexible(
-                    child: Text(issueTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink2)),
+                    child: Text(
+                      issueTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: C.ink2),
+                    ),
                   ),
                 if (issueTitle != null && due != null) const Text(' · ', style: TextStyle(color: C.ink2)),
                 if (due != null)
@@ -606,38 +633,69 @@ class Panel extends StatelessWidget {
   final Widget? headerExtra;
   final List<Widget> children;
   final String? empty;
+  final String? emptyActionLabel;
+  final IconData? emptyActionIcon;
+  final VoidCallback? onEmptyAction;
   final VoidCallback? onSeeAll;
   final String? seeAllLabel;
-  const Panel({super.key, required this.title, this.headerExtra, required this.children, this.empty, this.onSeeAll, this.seeAllLabel});
+  const Panel({
+    super.key,
+    required this.title,
+    this.headerExtra,
+    required this.children,
+    this.empty,
+    this.emptyActionLabel,
+    this.emptyActionIcon,
+    this.onEmptyAction,
+    this.onSeeAll,
+    this.seeAllLabel,
+  });
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerLow, borderRadius: BorderRadius.circular(20)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                ),
-                if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
-              ],
-            ),
-          ),
-          if (headerExtra != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: headerExtra!),
-          if (children.isEmpty && empty != null)
+    // Material (not a colored Container) so the rows inside keep their tap highlight.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Text(empty!, style: const TextStyle(color: C.ink2)),
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  ),
+                  if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
+                ],
+              ),
             ),
-          ...children,
-          if (children.isNotEmpty) const SizedBox(height: 6),
-        ],
+            if (headerExtra != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 6), child: headerExtra!),
+            if (children.isEmpty && empty != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(empty!, style: const TextStyle(color: C.ink2)),
+                    if (emptyActionLabel != null && onEmptyAction != null) ...[
+                      const SizedBox(height: 10),
+                      FilledButton.tonalIcon(
+                        onPressed: onEmptyAction,
+                        icon: Icon(emptyActionIcon ?? Icons.arrow_forward, size: 18),
+                        label: Text(emptyActionLabel!),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ...children,
+            if (children.isNotEmpty) const SizedBox(height: 6),
+          ],
+        ),
       ),
     );
   }

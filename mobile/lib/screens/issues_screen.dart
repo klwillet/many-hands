@@ -147,14 +147,30 @@ class _IssuesScreenState extends State<IssuesScreen> {
           ),
         ),
         Expanded(
-          child: list.isEmpty
-              ? const Empty('No issues match. Try clearing a filter.')
-              : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
-                  itemBuilder: (_, i) => IssueRow(list[i]),
-                ),
+          child: Refreshable(
+            child: list.isEmpty
+                ? ListView(
+                    children: [
+                      Empty(
+                        'No issues match these filters.',
+                        actionLabel: 'Clear filters',
+                        actionIcon: Icons.filter_alt_off,
+                        onAction: () => setState(() {
+                          search.clear();
+                          status = 'active';
+                          mine = atRisk = overdue = needsPeople = false;
+                        }),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
+                    itemBuilder: (_, i) => IssueRow(list[i]),
+                  ),
+          ),
         ),
       ],
     );
@@ -172,17 +188,31 @@ class _IssuesScreenState extends State<IssuesScreen> {
       }),
       (t) => t.dueDate,
     );
-    if (open.isEmpty) return const Empty('Every task has someone right now.');
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 24),
-      itemCount: open.length + 1,
-      separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(height: 1, indent: 16, endIndent: 16),
-      itemBuilder: (_, i) => i == 0
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-              child: Text('${open.length} tasks need someone · soonest due first', style: const TextStyle(color: C.ink2, fontSize: 12)),
-            )
-          : TaskRow(open[i - 1], trailing: TakeButton(open[i - 1].id, compact: true)),
+    if (open.isEmpty) {
+      return ListView(
+        children: [
+          Empty(
+            search.text.trim().isEmpty ? 'Every task has someone right now.' : 'No open tasks match "${search.text.trim()}".',
+            actionLabel: search.text.trim().isEmpty ? 'Browse issues' : 'Clear search',
+            actionIcon: search.text.trim().isEmpty ? Icons.list_alt : Icons.close,
+            onAction: () => search.text.trim().isEmpty ? Tabs.issuesView.value = 'issues' : setState(search.clear),
+          ),
+        ],
+      );
+    }
+    return Refreshable(
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: open.length + 1,
+        separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(height: 1, indent: 16, endIndent: 16),
+        itemBuilder: (_, i) => i == 0
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: Text('${open.length} tasks need someone · soonest due first', style: const TextStyle(color: C.ink2, fontSize: 12)),
+              )
+            : TaskRow(open[i - 1], trailing: TakeButton(open[i - 1].id, compact: true)),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import '../logic.dart';
@@ -148,6 +149,18 @@ class DataStore extends ChangeNotifier {
   }
 
   bool get loading => _members == null || _issues == null || _tasks == null;
+
+  /// Pull-to-refresh: ask the server directly instead of waiting for the live listeners.
+  Future<void> refresh() async {
+    const server = GetOptions(source: Source.server);
+    final r = await Future.wait([_db.collection('members').get(server), _db.collection('issues').get(server), _db.collection('tasks').get(server)]);
+    int byCreated(DateTime? a, DateTime? b) => (a ?? DateTime.now()).compareTo(b ?? DateTime.now());
+    _members = r[0].docs.map(Member.from).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    _issues = r[1].docs.map(Issue.from).toList()..sort((a, b) => byCreated(b.createdAt, a.createdAt));
+    _tasks = r[2].docs.map(Task.from).toList()..sort((a, b) => byCreated(a.createdAt, b.createdAt));
+    notifyListeners();
+  }
+
   List<Member> get members => _members ?? const [];
   List<Issue> get issues => _issues ?? const [];
   List<Task> get tasks => _tasks ?? const [];
@@ -347,4 +360,108 @@ class Api {
   static Future<void> sendRoomMessage(String roomId, String uid, String text) =>
       _db.collection('chatRooms/$roomId/messages').add({'senderId': uid, 'text': text, 'createdAt': _now});
   static Future<void> deleteRoomMessage(String roomId, String id) => _db.doc('chatRooms/$roomId/messages/$id').delete();
+}
+
+/// Unread messages, for the badges on the Messages tab.
+///
+/// firestore.rules only allows fixed fields on conversations and members, so read
+/// markers can't live in Firestore. They're kept on this device instead: the time you
+/// last opened each conversation or room. Anything that arrived before you first
+/// installed the app counts as read, so old history doesn't show up as a wall of badges.
+class UnreadStore extends ChangeNotifier {
+  final String uid;
+  SharedPreferences? _prefs;
+  DateTime _baseline = DateTime.now();
+  List<Conversation> conversations = [];
+  List<ChatRoom> rooms = [];
+  final Map<String, DateTime> _roomLatest = {}; // roomId -> newest message from someone else
+  final Map<String, StreamSubscription> _roomSubs = {};
+  final List<StreamSubscription> _subs = [];
+
+  UnreadStore(this.uid) {
+    _init();
+  }
+
+  String _key(String id) => 'read.$uid.$id';
+
+  Future<void> _init() async {
+    // If device storage is unavailable, still show messages; unread just resets each launch.
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      final base = _prefs!.getInt('read.$uid.baseline');
+      if (base == null) {
+        await _prefs!.setInt('read.$uid.baseline', _baseline.millisecondsSinceEpoch);
+      } else {
+        _baseline = DateTime.fromMillisecondsSinceEpoch(base);
+      }
+    } catch (e) {
+      debugPrint('Unread markers unavailable: $e');
+    }
+    _subs.add(
+      Api.conversations(uid).listen((list) {
+        conversations = list;
+        notifyListeners();
+      }, onError: (_) {}),
+    );
+    _subs.add(
+      Api.rooms().listen((list) {
+        rooms = [ChatRoom.general, ...list];
+        _watchRooms();
+        notifyListeners();
+      }, onError: (_) {}),
+    );
+  }
+
+  // One tiny listener per room: just its newest message.
+  void _watchRooms() {
+    final ids = rooms.map((r) => r.id).toSet();
+    for (final id in _roomSubs.keys.where((k) => !ids.contains(k)).toList()) {
+      _roomSubs.remove(id)?.cancel();
+      _roomLatest.remove(id);
+    }
+    for (final id in ids.where((k) => !_roomSubs.containsKey(k))) {
+      _roomSubs[id] = _db.collection('chatRooms/$id/messages').orderBy('createdAt', descending: true).limit(1).snapshots().listen((s) {
+        if (s.docs.isEmpty) return;
+        final d = s.docs.first.data();
+        final at = (d['createdAt'] as Timestamp?)?.toDate();
+        if (at != null && d['senderId'] != uid) {
+          _roomLatest[id] = at;
+        }
+        notifyListeners();
+      }, onError: (_) {});
+    }
+  }
+
+  DateTime _lastRead(String id) {
+    final ms = _prefs?.getInt(_key(id));
+    return ms == null ? _baseline : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  bool conversationUnread(Conversation c) =>
+      c.lastSenderId != null && c.lastSenderId != uid && c.updatedAt != null && c.updatedAt!.isAfter(_lastRead('dm.${c.id}'));
+
+  bool roomUnread(String roomId) {
+    final latest = _roomLatest[roomId];
+    return latest != null && latest.isAfter(_lastRead('room.$roomId'));
+  }
+
+  int get unreadDirect => conversations.where(conversationUnread).length;
+  int get unreadRooms => rooms.where((r) => roomUnread(r.id)).length;
+  int get total => unreadDirect + unreadRooms;
+
+  Future<void> markDirectRead(String conversationId) => _mark('dm.$conversationId');
+  Future<void> markRoomRead(String roomId) => _mark('room.$roomId');
+
+  Future<void> _mark(String id) async {
+    await _prefs?.setInt(_key(id), DateTime.now().millisecondsSinceEpoch);
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    for (final s in [..._subs, ..._roomSubs.values]) {
+      s.cancel();
+    }
+    super.dispose();
+  }
 }

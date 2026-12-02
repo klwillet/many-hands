@@ -170,7 +170,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // Agenda for the selected day.
           Expanded(
             child: entries.isEmpty
-                ? Empty('Nothing ${onlyMine ? 'of yours ' : ''}is due ${selected == today ? 'today' : 'this day'}.')
+                ? Builder(
+                    builder: (_) {
+                      final next = (byDay.keys.where((d) => d.compareTo(selected) > 0).toList()..sort()).firstOrNull;
+                      return ListView(
+                        children: [
+                          Empty(
+                            'Nothing ${onlyMine ? 'of yours ' : ''}is due ${selected == today ? 'today' : 'this day'}.',
+                            actionLabel: next == null ? null : 'Next due: ${formatDue(next)}',
+                            actionIcon: Icons.skip_next,
+                            onAction: next == null ? null : () => setState(() => selected = next),
+                          ),
+                        ],
+                      );
+                    },
+                  )
                 : ListView.separated(
                     itemCount: entries.length,
                     separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),

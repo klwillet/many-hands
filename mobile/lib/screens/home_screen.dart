@@ -7,6 +7,7 @@ import '../models.dart';
 import '../services/store.dart';
 import '../widgets/ui.dart';
 import 'calendar_screen.dart';
+import 'issue_form.dart';
 import 'task_screen.dart';
 
 /// Home: a one-line greeting, then *your* work first, in short panels with "See all" links
@@ -54,105 +55,129 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [IconButton(tooltip: 'Calendar', icon: const Icon(Icons.calendar_month_outlined), onPressed: () => push(context, const CalendarScreen()))],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 24),
-        children: [
-          // At-a-glance numbers. Each one filters or jumps to its list.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                _Stat(
-                  n: mine.length,
-                  label: 'My tasks',
-                  selected: !showIssues && !overdueOnly,
-                  onTap: () => setState(() {
-                    showIssues = false;
-                    overdueOnly = false;
-                  }),
-                ),
-                const SizedBox(width: 8),
-                _Stat(
-                  n: overdue.length,
-                  label: 'Overdue',
-                  tone: overdue.isEmpty ? null : Tone.risk,
-                  selected: !showIssues && overdueOnly,
-                  onTap: () => setState(() {
-                    showIssues = false;
-                    overdueOnly = true;
-                  }),
-                ),
-                const SizedBox(width: 8),
-                _Stat(n: open.length, label: 'Need someone', tone: Tone.open, onTap: () => _seeAllOpen(context, open, data)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-
-          // 1. My work, first.
-          Panel(
-            title: 'My work',
-            headerExtra: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                ButtonSegment(value: false, label: Text('Tasks (${mine.length})')),
-                ButtonSegment(value: true, label: Text('My issues (${myIssues.length})')),
-              ],
-              selected: {showIssues},
-              onSelectionChanged: (s) => setState(() {
-                showIssues = s.first;
-                overdueOnly = false;
-              }),
-            ),
-            empty: showIssues
-                ? "You don't own any active issues."
-                : overdueOnly
-                ? 'Nothing overdue. Nice.'
-                : 'Nothing on your plate. Take a task below.',
-            onSeeAll: (showIssues ? myIssues.length : myTasksShown.length) > 5
-                ? () => push(
-                    context,
-                    ListScreen(
-                      title: showIssues
-                          ? 'My issues'
-                          : overdueOnly
-                          ? 'Overdue'
-                          : 'My tasks',
-                      build_: (_) => showIssues ? myIssues.map(IssueRow.new).toList() : myTasksShown.map(TaskRow.new).toList(),
-                    ),
-                  )
-                : null,
-            seeAllLabel: 'See all ${showIssues ? myIssues.length : myTasksShown.length}',
-            children: showIssues ? myIssues.take(5).map(IssueRow.new).toList() : myTasksShown.take(5).map(TaskRow.new).toList(),
-          ),
-
-          // 2. Tasks that need someone: a sideways carousel so it doesn't stretch the page.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 8, 4),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text('Needs someone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                ),
-                if (open.isNotEmpty) TextButton(onPressed: () => _seeAllOpen(context, open, data), child: Text('See all ${open.length}')),
-              ],
-            ),
-          ),
-          if (open.isEmpty)
-            const Empty('Every task has someone right now.')
-          else
-            SizedBox(
-              height: 178,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: open.length.clamp(0, 12),
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => _OpenCard(open[i], data.issue(open[i].issueId)?.title ?? ''),
+      body: Refreshable(
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: 4, bottom: 24),
+          children: [
+            // At-a-glance numbers. Each one filters or jumps to its list.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  _Stat(
+                    n: mine.length,
+                    label: 'My tasks',
+                    selected: !showIssues && !overdueOnly,
+                    onTap: () => setState(() {
+                      showIssues = false;
+                      overdueOnly = false;
+                    }),
+                  ),
+                  const SizedBox(width: 8),
+                  _Stat(
+                    n: overdue.length,
+                    label: 'Overdue',
+                    tone: overdue.isEmpty ? null : Tone.risk,
+                    selected: !showIssues && overdueOnly,
+                    onTap: () => setState(() {
+                      showIssues = false;
+                      overdueOnly = true;
+                    }),
+                  ),
+                  const SizedBox(width: 8),
+                  _Stat(n: open.length, label: 'Need someone', tone: Tone.open, onTap: () => _seeAllOpen(context, open, data)),
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 6),
+
+            // 1. My work, first.
+            Panel(
+              title: 'My work',
+              headerExtra: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(value: false, label: Text('Tasks (${mine.length})')),
+                  ButtonSegment(value: true, label: Text('My issues (${myIssues.length})')),
+                ],
+                selected: {showIssues},
+                onSelectionChanged: (s) => setState(() {
+                  showIssues = s.first;
+                  overdueOnly = false;
+                }),
+              ),
+              empty: showIssues
+                  ? "You don't own any active issues."
+                  : overdueOnly
+                  ? 'Nothing overdue. Nice.'
+                  : 'Nothing on your plate right now.',
+              // Every empty state offers the obvious next step.
+              emptyActionLabel: showIssues
+                  ? 'Start an issue'
+                  : overdueOnly
+                  ? (mine.isEmpty ? null : 'Show all my tasks')
+                  : (open.isEmpty ? null : 'Find a task (${open.length} open)'),
+              emptyActionIcon: showIssues
+                  ? Icons.add
+                  : overdueOnly
+                  ? Icons.list
+                  : Icons.search,
+              onEmptyAction: () {
+                if (showIssues) {
+                  push(context, const IssueForm());
+                } else if (overdueOnly) {
+                  setState(() => overdueOnly = false);
+                } else {
+                  Tabs.issuesView.value = 'open';
+                  Tabs.go(Tabs.issues);
+                }
+              },
+              onSeeAll: (showIssues ? myIssues.length : myTasksShown.length) > 5
+                  ? () => push(
+                      context,
+                      ListScreen(
+                        title: showIssues
+                            ? 'My issues'
+                            : overdueOnly
+                            ? 'Overdue'
+                            : 'My tasks',
+                        build_: (_) => showIssues ? myIssues.map(IssueRow.new).toList() : myTasksShown.map(TaskRow.new).toList(),
+                      ),
+                    )
+                  : null,
+              seeAllLabel: 'See all ${showIssues ? myIssues.length : myTasksShown.length}',
+              children: showIssues ? myIssues.take(5).map(IssueRow.new).toList() : myTasksShown.take(5).map(TaskRow.new).toList(),
+            ),
+
+            // 2. Tasks that need someone: a sideways carousel so it doesn't stretch the page.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 8, 4),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('Needs someone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  ),
+                  if (open.isNotEmpty) TextButton(onPressed: () => _seeAllOpen(context, open, data), child: Text('See all ${open.length}')),
+                ],
+              ),
+            ),
+            if (open.isEmpty)
+              const Empty('Every task has someone right now.')
+            else
+              SizedBox(
+                height: 178,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: open.length.clamp(0, 12),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) => _OpenCard(open[i], data.issue(open[i].issueId)?.title ?? ''),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -241,7 +266,12 @@ class _OpenCard extends StatelessWidget {
                 // Due date and Take on one line, so a two-line title never pushes the button off the card.
                 Row(
                   children: [
-                    Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: due ?? const SizedBox()))),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: due ?? const SizedBox()),
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     TakeButton(task.id, compact: true),
                   ],

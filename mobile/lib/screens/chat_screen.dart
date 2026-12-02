@@ -28,6 +28,17 @@ class _ChatScreenState extends State<ChatScreen> {
   late final Stream<List<Comment>> stream = Api.messages(widget.path);
   final draft = TextEditingController();
   bool sending = false;
+  late final UnreadStore _unread = context.read<UnreadStore>();
+  int _seen = -1;
+
+  // Opening a thread, and any message that arrives while it's open, counts as read.
+  void _markRead() => widget.room != null ? _unread.markRoomRead(widget.room!.id) : _unread.markDirectRead(widget.conversationId!);
+
+  @override
+  void dispose() {
+    _markRead();
+    super.dispose();
+  }
 
   Future<void> _send(String uid) async {
     final text = draft.text.trim();
@@ -72,6 +83,10 @@ class _ChatScreenState extends State<ChatScreen> {
               builder: (context, snap) {
                 if (snap.hasError) return Empty(friendlyError(snap.error!));
                 final msgs = snap.data ?? const [];
+                if (snap.hasData && msgs.length != _seen) {
+                  _seen = msgs.length;
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
+                }
                 if (snap.hasData && msgs.isEmpty) return const Empty('No messages yet. Say hello.');
                 return ListView.builder(
                   reverse: true,

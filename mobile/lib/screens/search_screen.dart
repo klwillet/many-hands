@@ -104,7 +104,7 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: EdgeInsets.all(32),
               child: Center(child: CircularProgressIndicator()),
             ),
-          if (error != null) Empty(error!),
+          if (error != null) Empty(error!, actionLabel: 'Try again', actionIcon: Icons.refresh, onAction: () => _ask(asked)),
           if (answer != null && !busy) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

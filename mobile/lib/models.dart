@@ -110,9 +110,10 @@ class Conversation {
   final String id;
   final List<String> participantIds;
   final String lastMessage;
+  final String? lastSenderId;
   final DateTime? updatedAt;
 
-  Conversation({required this.id, required this.participantIds, required this.lastMessage, this.updatedAt});
+  Conversation({required this.id, required this.participantIds, required this.lastMessage, this.lastSenderId, this.updatedAt});
 
   factory Conversation.from(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data() ?? {};
@@ -120,6 +121,7 @@ class Conversation {
       id: d.id,
       participantIds: List<String>.from(m['participantIds'] ?? const []),
       lastMessage: (m['lastMessage'] ?? '') as String,
+      lastSenderId: m['lastSenderId'] as String?,
       updatedAt: _time(m['updatedAt']),
     );
   }

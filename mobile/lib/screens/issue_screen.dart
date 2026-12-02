@@ -161,7 +161,18 @@ class _Board extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = context.watch<DataStore>();
     final g = groupTasks(tasks);
-    if (tasks.isEmpty) return const Empty('No tasks yet. Add the first one.');
+    if (tasks.isEmpty) {
+      return ListView(
+        children: [
+          Empty(
+            'No tasks yet. Break the issue into small jobs people can take.',
+            actionLabel: 'Add the first task',
+            actionIcon: Icons.add_task,
+            onAction: () => push(context, TaskForm(issueId: issue.id)),
+          ),
+        ],
+      );
+    }
 
     Widget group(String title, String chip, List<Task> list, {required bool open, bool unclaimed = false}) {
       return ExpansionTile(

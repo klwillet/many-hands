@@ -519,10 +519,8 @@ class TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = context.watch<DataStore>();
     final overdue = isOverdue(task.dueDate, task.status);
-    final parts = [
-      if (showIssue) data.issue(task.issueId)?.title ?? 'Issue removed',
-      if (task.dueDate != null) '${overdue ? 'Overdue · ' : 'Due '}${formatDue(task.dueDate!)}',
-    ];
+    final issueTitle = showIssue ? data.issue(task.issueId)?.title ?? 'Issue removed' : null;
+    final due = task.dueDate == null ? null : '${overdue ? 'Overdue · ' : 'Due '}${formatDue(task.dueDate!)}';
     return ListTile(
       dense: true,
       visualDensity: VisualDensity.compact,
@@ -534,13 +532,24 @@ class TaskRow extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
-      subtitle: parts.isEmpty
+      // The issue name may shorten with "…", but the due date always shows in full.
+      subtitle: issueTitle == null && due == null
           ? null
-          : Text(
-              parts.join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: overdue ? Tone.risk.fg : C.ink2),
+          : Row(
+              children: [
+                if (issueTitle != null)
+                  Flexible(
+                    child: Text(issueTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink2)),
+                  ),
+                if (issueTitle != null && due != null) const Text(' · ', style: TextStyle(color: C.ink2)),
+                if (due != null)
+                  Text(
+                    due,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(color: overdue ? Tone.risk.fg : C.ink2, fontWeight: overdue ? FontWeight.w600 : null),
+                  ),
+              ],
             ),
       trailing: trailing ?? Text(taskStatus[task.status] ?? '', style: const TextStyle(color: C.ink2, fontSize: 12)),
       onTap: () => push(context, TaskScreen(taskId: task.id, fromIssueId: fromIssueId)),

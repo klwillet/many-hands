@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: 'index.html',
+        // The mobile download page is its own static page, not a route in the app.
+        navigateFallbackDenylist: [/\/download\//],
       },
     }),
   ],
